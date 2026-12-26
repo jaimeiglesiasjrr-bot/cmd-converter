@@ -1,0 +1,3750 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cmd skin converter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Manrope:wght@400;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#000;--panel:#0c0d0e;--steel:#25282b;--ash:#90969c;--silver:#d9dde1}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--ink);color:var(--silver);font:14px/1.6 Manrope,"Segoe UI",sans-serif;min-height:100vh}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:56px;max-width:1180px;margin:auto;padding:0 32px}
+aside{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+aside img{display:block;width:100%;max-height:62vh;object-fit:contain;mix-blend-mode:lighten}
+h1{font:800 clamp(38px,5vw,66px)/.95 "Bricolage Grotesque",sans-serif;letter-spacing:-.035em;margin:20px 0 14px;text-wrap:balance;background:linear-gradient(100deg,#fff 20%,#70767c 48%,#fff 72%,#9ba1a7);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:6px}
+aside p{color:var(--ash);max-width:420px}
+main{padding:32px 0 56px;min-width:0}
+.lang{display:flex;justify-content:flex-end;margin-bottom:20px}
+.lang select{width:auto;border:1px solid var(--steel);border-radius:99px;padding:6px 12px;font-size:12px}
+.card{background:var(--panel);border-top:1px solid #4a4f54;border-radius:4px 22px 4px 4px;padding:24px;margin-bottom:14px}
+.step-title{font:700 18px "Bricolage Grotesque",sans-serif;margin-bottom:16px}
+.drop-zone{display:flex;align-items:center;justify-content:center;text-align:center;min-height:180px;padding:20px;border:1px dashed #555b61;border-radius:10px;cursor:pointer}
+.drop-zone:hover,.drop-zone.dragging,.drop-zone:focus-within{border-color:#fff;background:#141618}
+.drop-sub,.file-size,.label,.weapon-command,.internal-title{color:var(--ash);font-size:12px}
+#fileInput{position:absolute;opacity:0;width:1px;height:1px}
+.uploaded,.rpf-info,.internal-files,.status{display:none}
+.file-row,.file-info{display:flex;align-items:center;gap:14px;min-width:0}
+.file-row{justify-content:space-between}
+.file-name{font-weight:700;word-break:break-all}
+button,select{font:inherit;color:var(--silver);background:var(--panel);cursor:pointer}
+.remove{border:1px solid var(--steel);border-radius:8px;padding:7px 14px}
+.remove:hover{border-color:#fff}
+.detection,.rpf-info,.status,.file-list,.internal-title{margin-top:12px}
+.detection,.rpf-info,.status{border:1px solid var(--steel);border-radius:8px;padding:12px 14px;overflow-wrap:anywhere}
+.detection.success{border-color:#8d949b}.detection.error{border-color:#a45c5c}
+.rpf-info{font:12px/1.9 Consolas,monospace;color:var(--ash)}.rpf-info span{color:#fff}
+.file-list{max-height:280px;overflow:auto;border:1px solid var(--steel);border-radius:8px}
+.internal-file{font:12px Consolas,monospace;color:var(--ash);padding:7px 12px;overflow-wrap:anywhere}
+.weapon-match{color:#000;background:var(--silver)}
+.convert-row{display:flex;align-items:stretch;gap:12px}
+.weapon-box{flex:1;min-width:0;border:1px solid var(--steel);border-radius:10px;padding:14px}
+.weapon-box:focus-within{border-color:#fff}
+.weapon-value{font-weight:700}.weapon-command{overflow-wrap:anywhere}
+.arrow{align-self:center;color:var(--ash)}
+.weapon-box select{width:100%;border:0;margin-top:4px;font-weight:700}
+.convert,.download{width:100%;padding:15px;border-radius:10px;border:1px solid var(--steel);font-weight:700;color:#62686e;cursor:not-allowed}
+.download{margin-top:10px}
+.convert.active,.download.active{color:#000;cursor:pointer;border-color:#fff;background:linear-gradient(105deg,#fff,#b9bfc5 50%,#f4f6f8)}
+.active:hover{filter:brightness(1.08)}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.note{color:var(--ash);font-size:12px;padding:8px 2px}.note strong{color:#fff;margin-right:6px}
+footer{color:#62686e;font-size:12px;margin-top:20px}
+@media(max-width:860px){.wrap{display:flex;flex-direction:column;gap:0;padding:0 16px}aside{position:static;height:auto;text-align:center;align-items:center}aside img{max-height:38vh}main{padding-top:0}}
+@media(max-width:480px){.card{padding:18px}.convert-row{flex-direction:column}.arrow{transform:rotate(90deg)}}
+
+body{background:radial-gradient(ellipse 60% 50% at 85% 0,#1b2025,transparent 70%),radial-gradient(ellipse 45% 40% at 90% 100%,#15181c,transparent 70%),#000}
+aside{background:#000}
+.card{background:linear-gradient(160deg,#141619,#090a0b 70%);border:1px solid var(--steel);border-top-color:#777e85;box-shadow:inset 0 1px #ffffff12,0 24px 50px #0009;transition:border-color .25s}
+.card:focus-within,.card:hover{border-color:#6d747b}
+.step-title{border-bottom:1px solid var(--steel);padding-bottom:12px}
+.drop-zone{transition:border-color .2s,background .2s,box-shadow .2s}
+.drop-zone:hover,.drop-zone.dragging{box-shadow:inset 0 0 40px #ffffff12}
+.convert.active,.download.active{background-size:200% 100%;transition:background-position .5s,box-shadow .25s}
+.convert.active:hover,.download.active:hover{background-position:100% 0;box-shadow:0 0 28px #d9dde144}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+footer a{display:block;text-align:center;padding:14px;border:1px solid var(--steel);border-radius:10px;color:var(--silver);text-decoration:none;font-weight:700}footer a:hover{border-color:#fff}
+</style>
+<style>
+body{overflow-x:hidden}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(520px circle at var(--x,30%) var(--y,30%),#cfe0ee12,transparent 65%)}
+aside{perspective:900px;background:none}
+.stage{position:relative;width:100%;transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out}
+.stage::before{content:"";position:absolute;inset:8% 12%;border-radius:50%;background:#aebdcb;filter:blur(90px);opacity:.12;transition:opacity .5s}
+.stage img{position:relative}
+body.ready .stage::before{opacity:.32}
+.steps{display:flex;gap:8px;margin-top:22px;list-style:none;width:100%;max-width:420px}
+.steps li{flex:1;height:3px;border-radius:9px;background:#24282c;overflow:hidden}
+.steps li::after{content:"";display:block;height:100%;background:linear-gradient(90deg,#7b838a,#fff);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.steps li.on::after{transform:none}
+.card{position:relative;border-radius:6px 30px 6px 6px;padding:28px}
+#targetWeapon{position:absolute;opacity:0;pointer-events:none;width:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{padding:10px 16px;border-radius:99px;border:1px solid #30353a;background:#0d0f11;font-weight:700;font-size:13px;transition:transform .15s,background .2s,color .2s,border-color .2s}
+.chips button:hover:not(:disabled){transform:translateY(-2px);border-color:#fff}
+.chips button:active:not(:disabled){transform:scale(.96)}
+.chips button[aria-pressed=true]{background:linear-gradient(105deg,#fff,#b9bfc5);color:#000;border-color:#fff}
+.chips button:disabled{opacity:.3;cursor:not-allowed;text-decoration:line-through}
+.drop-zone svg{width:42px;height:42px;margin-bottom:10px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.drop-zone:hover svg,.drop-zone.dragging svg{transform:translateY(-7px)}
+.scan{position:relative;overflow:hidden}
+.scan::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff2b 50%,transparent 70%);animation:scan 1s linear infinite}
+@keyframes scan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.uploaded,.status{animation:in .4s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;translate:0 10px}}
+.veil{position:fixed;inset:14px;z-index:20;border:2px dashed #fff;border-radius:24px;background:#000d;display:grid;place-items:center;font:800 28px "Bricolage Grotesque",sans-serif;text-align:center;padding:20px;pointer-events:none;opacity:0;visibility:hidden;transition:.2s}
+.veil.show{opacity:1;visibility:visible}
+@media(max-width:860px){.stage{max-width:380px}}
+@media(prefers-reduced-motion:reduce){*,*::after{animation:none!important}.stage{transform:none}}
+</style>
+<style>
+.drop-zone svg{animation:float 2.2s ease-in-out infinite;overflow:visible}
+.drop-zone:hover svg,.drop-zone.dragging svg{animation-duration:.8s}
+@keyframes float{50%{translate:0 -8px}}
+h1{background-size:200% 100%!important;animation:shine 6s ease-in-out infinite alternate}
+@keyframes shine{to{background-position:100% 0}}
+.stage img{animation:breathe 6s ease-in-out infinite}
+@keyframes breathe{50%{translate:0 -10px}}
+.card{animation:rise .6s cubic-bezier(.2,.8,.2,1) backwards}
+.card:nth-of-type(3){animation-delay:.1s}.card:nth-of-type(4){animation-delay:.2s}
+@keyframes rise{from{opacity:0;translate:0 18px}}
+.chips button{animation:rise .4s backwards}
+.chips button:nth-child(2){animation-delay:.05s}.chips button:nth-child(3){animation-delay:.1s}.chips button:nth-child(4){animation-delay:.15s}.chips button:nth-child(5){animation-delay:.2s}.chips button:nth-child(6){animation-delay:.25s}.chips button:nth-child(7){animation-delay:.3s}
+.chips button[aria-pressed=true]{animation:pop .35s}
+@keyframes pop{50%{scale:1.12}}
+.arrow{animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{50%{translate:6px 0}}
+.convert.active,.download.active{animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #ffffff66}70%{box-shadow:0 0 0 12px #fff0}100%{box-shadow:0 0 0 0 #fff0}}
+button:not(:disabled):active{scale:.97}
+.remove{transition:rotate .2s,border-color .2s}.remove:hover{rotate:-3deg}
+.file-icon svg{animation:drop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes drop{from{opacity:0;translate:0 -14px}}
+footer a{transition:translate .2s,box-shadow .2s}footer a:hover{translate:0 -3px;box-shadow:0 8px 24px #ffffff22}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><link rel="stylesheet" href="cristal.css"><style>html{background:#000}body{background:transparent!important}</style><style>aside img{mix-blend-mode:normal}</style></head><body>
+<div class="wrap">
+<aside><img src="mascara.png" alt="Máscara plateada agrietada">
+<h1 data-i18n="title">cmd skin converter</h1>
+<p data-i18n="description">Cambia tu skin de arma en tres pasos.</p></aside>
+<main>
+<div class="lang"><select id="languageSelect" aria-label="Idioma / Language"><option value="es">Español</option><option value="en">English</option><option value="fr">Français</option><option value="it">Italiano</option></select></div>
+<div class="card">
+
+            <div class="step-title" data-i18n="step1">Paso 1 — Subir archivo</div>
+
+
+            <label class="drop-zone" id="dropZone">
+
+                <input type="file" id="fileInput" accept=".rpf">
+
+                <div>
+
+                    <div class="drop-icon">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
+                    </div>
+
+                    <div class="drop-text" data-i18n="dropText">Haz clic o arrastra tu archivo .rpf aquí</div>
+
+                    <div class="drop-sub" data-i18n="dropSub">Nosotros detectamos el arma por ti</div>
+
+                </div>
+
+            </label>
+
+
+            <div class="uploaded" id="uploaded">
+
+                <div class="file-row">
+
+                    <div class="file-info">
+
+                        <div class="file-icon">
+                            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 20h16"/></svg>
+                        </div>
+
+                        <div>
+
+                            <div class="file-name" id="fileName"></div>
+
+                            <div class="file-size" id="fileSize"></div>
+
+                        </div>
+
+                    </div>
+
+                    <button class="remove" id="removeBtn" data-i18n="remove">Eliminar</button>
+
+                </div>
+
+
+                <div class="detection" id="detection">
+
+                    🔍 <span data-i18n="det">Arma detectada:</span>
+
+                    <strong id="detected">
+                        <span data-i18n="wait">Esperando...</span>
+                    </strong>
+
+                </div>
+
+
+                <div class="rpf-info" id="rpfInfo">
+
+                    <span data-i18n="main">RPF principal:</span>
+                    <span id="rpfVersion">-</span>
+
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+
+                    <span data-i18n="enc">Cifrado:</span>
+                    <span id="rpfEncryption">-</span>
+
+                    <br>
+
+                    <span data-i18n="found">RPFs encontrados:</span>
+                    <span id="rpfCount">-</span>
+
+                    &nbsp;&nbsp;|&nbsp;&nbsp;
+
+                    <span data-i18n="final">Archivos finales:</span>
+                    <span id="rpfFileCount">-</span>
+
+                    <br>
+
+                    <span data-i18n="path">Ruta detectada:</span>
+                    <span id="detectedPath">-</span>
+
+                </div>
+
+
+                <div class="internal-files" id="internalFiles">
+
+                    <div class="internal-title" data-i18n="filesInside">Archivos dentro del RPF</div>
+
+                    <div class="file-list" id="fileList"></div>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+
+        
+
+        <div class="card">
+
+            <div class="step-title" data-i18n="step2">Paso 2 — Seleccionar arma objetivo</div>
+
+
+            <div class="convert-row">
+
+
+                <div class="weapon-box">
+
+                    <div class="label" data-i18n="currentWeaponLabel">Arma actual</div>
+
+                    <div class="weapon-value" id="currentWeapon">
+                        <span data-i18n="unk">Desconocida</span>
+                    </div>
+
+                    <div class="weapon-command" id="currentCommand">
+                        —
+                    </div>
+
+                </div>
+
+
+                <div class="arrow">
+                    →
+                </div>
+
+
+                <div class="weapon-box">
+
+                    <div class="label" data-i18n="convertTo">Convertir a</div>
+
+                    <select id="targetWeapon">
+
+                        <option value="" data-i18n="selectWeapon">Seleccionar arma...</option>
+
+                        <option value="pistolmk2">
+                            MK2 — pistolmk2
+                        </option>
+
+                        <option value="pistol">
+                            9MM — pistol
+                        </option>
+
+                        <option value="combatpistol">
+                            COMBAT — combatpistol
+                        </option>
+
+                        <option value="sns_pistol">
+                            SNS — sns_pistol
+                        </option>
+
+                        <option value="vintage_pistol">
+                            VINTAGE — vintage_pistol
+                        </option>
+
+                        <option value="sns_pistolmk2">
+                            SNS MK2 — sns_pistolmk2
+                        </option>
+
+                        <option value="ceramic_pistol">
+                            Ceramic Pistol — ceramic_pistol
+                        </option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        
+
+        <div class="card">
+
+            <div class="step-title" data-i18n="step3">Paso 3 — Convertir</div>
+
+
+            <button class="convert" id="convertBtn" disabled="">
+                <span data-i18n="convertWeapon">Convertir arma</span>
+            </button>
+
+
+            <button class="download" id="downloadBtn" disabled="">
+                <span data-i18n="downloadWeapon">Descargar arma convertida</span>
+            </button>
+
+
+            <div class="status" id="status"></div>
+
+
+        </div>
+
+
+        <div class="note">
+
+            <strong data-i18n="note">Nota:</strong>
+
+            <span data-i18n="compatibility">⚠ Compatibilidad — No todas las skins son compatibles. Si encuentras algún problema, contáctanos y haremos todo lo posible por ayudarte.</span>
+
+
+        </div>
+
+
+    
+<footer><a href="https://discord.gg/vekCeHyJuR" target="_blank" rel="noopener noreferrer">Discord: discord.gg/vekCeHyJuR</a></footer>
+</main></div>
+<script>
+
+        /* =========================================================
+           IDIOMAS
+        ========================================================= */
+
+        const TRANSLATIONS = {
+            es: {
+                title: "cmd skin converter",
+                description: "Cambia tu skin de arma en tres pasos.",
+                donations: "Donaciones",
+                discord: "Discord",
+                step1: "Paso 1 — Subir archivo",
+                dropText: "Haz clic o arrastra tu archivo .rpf aquí",
+                dropSub: "Nosotros detectamos el arma por ti",
+                remove: "Eliminar",
+                filesInside: "Archivos dentro del RPF",
+                step2: "Paso 2 — Seleccionar arma objetivo",
+                currentWeaponLabel: "Arma actual",
+                convertTo: "Convertir a",
+                selectWeapon: "Seleccionar arma...",
+                step3: "Paso 3 — Convertir",
+                convertWeapon: "Convertir arma",
+                downloadWeapon: "Descargar arma convertida",
+                note: "Nota:",
+                compatibility: "⚠ Compatibilidad — No todas las skins son compatibles.",
+                footer: "cmd skin converter"
+            },
+            en: {
+                title: "cmd skin converter",
+                description: "Swap your weapon skin in three steps.",
+                donations: "Donations",
+                discord: "Discord",
+                step1: "Step 1 — Upload File",
+                dropText: "Click or drag your .rpf file here",
+                dropSub: "We detect the weapon for you",
+                remove: "Remove",
+                filesInside: "Files inside RPF",
+                step2: "Step 2 — Select Target Weapon",
+                currentWeaponLabel: "Current weapon",
+                convertTo: "Convert to",
+                selectWeapon: "Select weapon...",
+                step3: "Step 3 — Convert",
+                convertWeapon: "Convert Weapon",
+                downloadWeapon: "Download Converted Weapon",
+                note: "Note:",
+                compatibility: "⚠ Compatibility — Not all skins are compatible.",
+                footer: "cmd skin converter"
+            },
+            fr: {
+                title: "cmd skin converter",
+                description: "Changez votre skin d'arme en trois étapes.",
+                donations: "Dons",
+                discord: "Discord",
+                step1: "Étape 1 — Importer le fichier",
+                dropText: "Cliquez ou faites glisser votre fichier .rpf ici",
+                dropSub: "Nous détectons l'arme pour vous",
+                remove: "Supprimer",
+                filesInside: "Fichiers dans le RPF",
+                step2: "Étape 2 — Sélectionner l'arme cible",
+                currentWeaponLabel: "Arme actuelle",
+                convertTo: "Convertir vers",
+                selectWeapon: "Sélectionner une arme...",
+                step3: "Étape 3 — Convertir",
+                convertWeapon: "Convertir l'arme",
+                downloadWeapon: "Télécharger l'arme convertie",
+                note: "Remarque :",
+                compatibility: "⚠ Compatibilité — Toutes les skins ne sont pas compatibles.",
+                footer: "cmd skin converter"
+            },
+            it: {
+                title: "cmd skin converter",
+                description: "Cambia la skin della tua arma in tre passi.",
+                donations: "Donazioni",
+                discord: "Discord",
+                step1: "Passo 1 — Carica file",
+                dropText: "Clicca o trascina qui il tuo file .rpf",
+                dropSub: "Rileviamo noi l'arma per te",
+                remove: "Rimuovi",
+                filesInside: "File all'interno dell'RPF",
+                step2: "Passo 2 — Seleziona arma di destinazione",
+                currentWeaponLabel: "Arma attuale",
+                convertTo: "Converti in",
+                selectWeapon: "Seleziona arma...",
+                step3: "Passo 3 — Converti",
+                convertWeapon: "Converti arma",
+                downloadWeapon: "Scarica arma convertita",
+                note: "Nota:",
+                compatibility: "⚠ Compatibilità — Non tutte le skin sono compatibili.",
+                footer: "cmd skin converter"
+            }
+        };
+
+        const EXTRA = {"es": {"det": "Arma detectada:", "main": "RPF principal:", "enc": "Cifrado:", "found": "RPFs encontrados:", "final": "Archivos finales:", "path": "Ruta detectada:", "wait": "Esperando...", "unk": "Desconocida", "anRpf": "Analizando RPF...", "an": "Analizando...", "fail": "No se pudo leer el RPF", "nosup": "Arma no compatible", "nofiles": "No hay archivos de arma", "prep": "⏳ Preparando conversión...", "done": "✨ Skin transformada", "ofile": "Archivo original:", "ow": "Arma original:", "oc": "Comando original:", "nw": "Nueva arma:", "nc": "Nuevo comando:", "ready": "Ya puedes usarla", "err": "❌ Error durante la conversión:", "drop": "Suelta tu .rpf", "only": "El archivo debe ser .rpf"}, "en": {"det": "Weapon detected:", "main": "Main RPF:", "enc": "Encryption:", "found": "RPFs found:", "final": "Final files:", "path": "Detected path:", "wait": "Waiting...", "unk": "Unknown", "anRpf": "Analyzing RPF...", "an": "Analyzing...", "fail": "Could not read the RPF", "nosup": "Unsupported weapon", "nofiles": "No weapon files", "prep": "⏳ Preparing conversion...", "done": "✨ Skin transformed", "ofile": "Original file:", "ow": "Original weapon:", "oc": "Original command:", "nw": "New weapon:", "nc": "New command:", "ready": "You can use it now", "err": "❌ Conversion error:", "drop": "Drop your .rpf", "only": "The file must be .rpf"}, "fr": {"det": "Arme détectée :", "main": "RPF principal :", "enc": "Chiffrement :", "found": "RPF trouvés :", "final": "Fichiers finaux :", "path": "Chemin détecté :", "wait": "En attente...", "unk": "Inconnue", "anRpf": "Analyse du RPF...", "an": "Analyse...", "fail": "Impossible de lire le RPF", "nosup": "Arme non compatible", "nofiles": "Aucun fichier d’arme", "prep": "⏳ Préparation de la conversion...", "done": "✨ Skin transformée", "ofile": "Fichier d’origine :", "ow": "Arme d’origine :", "oc": "Commande d’origine :", "nw": "Nouvelle arme :", "nc": "Nouvelle commande :", "ready": "Vous pouvez l’utiliser", "err": "❌ Erreur de conversion :", "drop": "Déposez votre .rpf", "only": "Le fichier doit être en .rpf"}, "it": {"det": "Arma rilevata:", "main": "RPF principale:", "enc": "Crittografia:", "found": "RPF trovati:", "final": "File finali:", "path": "Percorso rilevato:", "wait": "In attesa...", "unk": "Sconosciuta", "anRpf": "Analisi del RPF...", "an": "Analisi...", "fail": "Impossibile leggere l’RPF", "nosup": "Arma non compatibile", "nofiles": "Nessun file di arma", "prep": "⏳ Preparazione della conversione...", "done": "✨ Skin trasformata", "ofile": "File originale:", "ow": "Arma originale:", "oc": "Comando originale:", "nw": "Nuova arma:", "nc": "Nuovo comando:", "ready": "Ora puoi usarla", "err": "❌ Errore di conversione:", "drop": "Rilascia il tuo .rpf", "only": "Il file deve essere .rpf"}};
+        for (const lang in EXTRA) Object.assign(TRANSLATIONS[lang], EXTRA[lang]);
+        function T(key) {
+            return `<span data-i18n="${key}">${TRANSLATIONS[languageSelect.value][key]}</span>`;
+        }
+        const languageSelect = document.getElementById("languageSelect");
+
+        function applyLanguage(language) {
+            const translations = TRANSLATIONS[language] || TRANSLATIONS.en;
+
+            document.documentElement.lang = language;
+
+            document.querySelectorAll("[data-i18n]").forEach(element => {
+                const key = element.dataset.i18n;
+                if (translations[key] !== undefined) {
+                    element.textContent = translations[key];
+                }
+            });
+
+            localStorage.setItem("cmd-language", language);
+        }
+
+        languageSelect.addEventListener("change", () => {
+            applyLanguage(languageSelect.value);
+        });
+
+        const savedLanguage = localStorage.getItem("cmd-language") || "es";
+        languageSelect.value = TRANSLATIONS[savedLanguage] ? savedLanguage : "es";
+        applyLanguage(languageSelect.value);
+
+
+        /* =========================================================
+           ARMAS
+        ========================================================= */
+
+        const WEAPONS = [
+
+            {
+                name: "MK2",
+                command: "pistolmk2",
+                pattern: "w_pi_pistolmk2"
+            },
+
+            {
+                name: "9MM",
+                command: "pistol",
+                pattern: "w_pi_pistol"
+            },
+
+            {
+                name: "COMBAT",
+                command: "combatpistol",
+                pattern: "w_pi_combatpistol"
+            },
+
+            {
+                name: "SNS",
+                command: "sns_pistol",
+                pattern: "w_pi_sns_pistol"
+            },
+
+            {
+                name: "VINTAGE",
+                command: "vintage_pistol",
+                pattern: "w_pi_vintage_pistol"
+            },
+
+            {
+                name: "SNS MK2",
+                command: "sns_pistolmk2",
+                pattern: "w_pi_sns_pistolmk2"
+            },
+
+            {
+                name: "Ceramic Pistol",
+                command: "ceramic_pistol",
+                pattern: "w_pi_ceramic_pistol"
+            }
+
+        ];
+
+
+        /* =========================================================
+           CONSTANTES RPF7
+        ========================================================= */
+
+        const RPF7_MAGIC = 0x52504637;
+
+        const RPF_BLOCK = 512;
+
+        const DIRECTORY_IDENT = 0x7FFFFF00;
+
+        const OPEN_ENCRYPTION = 0x4E45504F;
+
+
+        /* =========================================================
+           ELEMENTOS
+        ========================================================= */
+
+        const fileInput =
+            document.getElementById("fileInput");
+
+        const dropZone =
+            document.getElementById("dropZone");
+
+        const uploaded =
+            document.getElementById("uploaded");
+
+        const fileName =
+            document.getElementById("fileName");
+
+        const fileSize =
+            document.getElementById("fileSize");
+
+        const detection =
+            document.getElementById("detection");
+
+        const detected =
+            document.getElementById("detected");
+
+        const rpfInfo =
+            document.getElementById("rpfInfo");
+
+        const rpfVersion =
+            document.getElementById("rpfVersion");
+
+        const rpfEncryption =
+            document.getElementById("rpfEncryption");
+
+        const rpfCount =
+            document.getElementById("rpfCount");
+
+        const rpfFileCount =
+            document.getElementById("rpfFileCount");
+
+        const detectedPath =
+            document.getElementById("detectedPath");
+
+        const internalFiles =
+            document.getElementById("internalFiles");
+
+        const fileList =
+            document.getElementById("fileList");
+
+        const currentWeapon =
+            document.getElementById("currentWeapon");
+
+        const currentCommand =
+            document.getElementById("currentCommand");
+
+        const targetWeapon =
+            document.getElementById("targetWeapon");
+
+        const convertBtn =
+            document.getElementById("convertBtn");
+
+        const downloadBtn =
+            document.getElementById("downloadBtn");
+
+        const removeBtn =
+            document.getElementById("removeBtn");
+
+        const status =
+            document.getElementById("status");
+
+
+        /* =========================================================
+           VARIABLES
+        ========================================================= */
+
+        let selectedFile = null;
+
+        let detectedWeapon = null;
+
+        let rootArchive = null;
+
+        let finalWeaponFiles = [];
+
+        let convertedBlob = null;
+
+        let convertedName = "";
+
+
+        /* =========================================================
+           INPUT
+        ========================================================= */
+
+        fileInput.addEventListener(
+            "change",
+            event => {
+
+                if (
+                    event.target.files &&
+                    event.target.files.length
+                ) {
+
+                    loadRPF(
+                        event.target.files[0]
+                    );
+
+                }
+
+            }
+        );
+
+
+        /* =========================================================
+           DRAG
+        ========================================================= */
+
+        dropZone.addEventListener(
+            "dragover",
+            event => {
+
+                event.preventDefault();
+
+                dropZone.classList.add(
+                    "dragging"
+                );
+
+            }
+        );
+
+
+        dropZone.addEventListener(
+            "dragleave",
+            () => {
+
+                dropZone.classList.remove(
+                    "dragging"
+                );
+
+            }
+        );
+
+
+        dropZone.addEventListener(
+            "drop",
+            event => {
+
+                event.preventDefault();
+
+                dropZone.classList.remove(
+                    "dragging"
+                );
+
+                if (
+                    event.dataTransfer.files &&
+                    event.dataTransfer.files.length
+                ) {
+
+                    loadRPF(
+                        event.dataTransfer.files[0]
+                    );
+
+                }
+
+            }
+        );
+
+
+        /* =========================================================
+           CARGAR RPF
+        ========================================================= */
+
+        async function loadRPF(file) {
+
+            if (
+                !file.name
+                    .toLowerCase()
+                    .endsWith(".rpf")
+            ) {
+
+                alert(
+                    TRANSLATIONS[languageSelect.value].only
+                );
+
+                return;
+
+            }
+
+
+            selectedFile = file;
+
+            convertedBlob = null;
+
+            convertedName = "";
+
+            downloadBtn.disabled = true;
+
+            downloadBtn.classList.remove(
+                "active"
+            );
+
+
+            fileName.textContent =
+                file.name;
+
+            fileSize.textContent =
+                formatSize(file.size);
+
+
+            dropZone.style.display =
+                "none";
+
+            uploaded.style.display =
+                "block";
+
+
+            detectedWeapon = null;
+
+            rootArchive = null;
+
+            finalWeaponFiles = [];
+
+
+            detection.className =
+                "detection";
+
+            detected.innerHTML =
+                T("anRpf");
+
+
+            currentWeapon.innerHTML =
+                T("an");
+
+            currentCommand.textContent =
+                "—";
+
+
+            internalFiles.style.display =
+                "none";
+
+            rpfInfo.style.display =
+                "none";
+
+            fileList.innerHTML =
+                "";
+
+
+            try {
+
+                const buffer =
+                    await file.arrayBuffer();
+
+
+                /*
+                 * Parseamos TODO el árbol.
+                 */
+
+                rootArchive =
+                    await parseArchiveTree(
+                        buffer,
+                        file.name,
+                        ""
+                    );
+
+
+                /*
+                 * IMPORTANTE:
+                 *
+                 * OpenIV puede mostrar una entrada como "Compressed;Encrypted"
+                 * aunque la tabla TOC del RPF siga estando en OPEN/NONE.
+                 * En ese caso NO necesitamos descifrar ni descomprimir el YDR/YTD
+                 * para renombrarlo: conservamos sus bytes y flags exactamente.
+                 *
+                 * Solo rechazamos RPF cuyo propio TOC esté cifrado con AES/NG,
+                 * porque para leer esa tabla hacen falta las claves del juego.
+                 */
+
+                const archives =
+                    collectArchives(
+                        rootArchive
+                    );
+
+
+                for (
+                    const archive of archives
+                ) {
+
+                    if (
+                        archive.encryption !==
+                        "NONE" &&
+                        archive.encryption !==
+                        "OPEN"
+                    ) {
+
+                        throw new Error(
+                            "El RPF " +
+                            archive.name +
+                            " tiene la tabla TOC cifrada (" +
+                            archive.encryption +
+                            "). Los archivos individuales Compressed/Encrypted sí son compatibles, " +
+                            "pero un TOC AES/NG necesita las claves del juego."
+                        );
+
+                    }
+
+                }
+
+
+                /*
+                 * Buscar archivos finales.
+                 */
+
+                finalWeaponFiles =
+                    findAllWeaponFiles(
+                        rootArchive
+                    );
+
+
+                const allFiles =
+                    collectFinalFiles(
+                        rootArchive
+                    );
+
+
+                /*
+                 * Mostrar información.
+                 */
+
+                rpfVersion.textContent =
+                    "RPF7";
+
+                rpfEncryption.textContent =
+                    rootArchive.encryption;
+
+                rpfCount.textContent =
+                    archives.length;
+
+                rpfFileCount.textContent =
+                    allFiles.length;
+
+
+                rpfInfo.style.display =
+                    "block";
+
+
+                showFiles(
+                    allFiles
+                );
+
+
+                /*
+                 * Detectar arma.
+                 */
+
+                detectedWeapon =
+                    detectWeapon(
+                        finalWeaponFiles
+                    );
+
+
+                if (
+                    detectedWeapon
+                ) {
+
+                    detected.textContent =
+                        detectedWeapon.name;
+
+                    detection.className =
+                        "detection success";
+
+
+                    currentWeapon.textContent =
+                        detectedWeapon.name;
+
+                    currentCommand.textContent =
+                        detectedWeapon.command;
+
+
+                    const first =
+                        finalWeaponFiles[0];
+
+                    detectedPath.textContent =
+                        first
+                            ? first.path
+                            : "-";
+
+
+                    highlightWeaponFiles(
+                        detectedWeapon
+                    );
+
+                }
+                else {
+
+                    detected.innerHTML =
+                        T("unk");
+
+                    detection.className =
+                        "detection error";
+
+
+                    currentWeapon.innerHTML =
+                        T("unk");
+
+                    currentCommand.innerHTML =
+                        T("nosup");
+
+                    detectedPath.innerHTML =
+                        T("nofiles");
+
+                }
+
+
+                updateButton();
+
+            }
+            catch (error) {
+
+                console.error(error);
+
+
+                detected.innerHTML =
+                    T("fail");
+
+                detection.className =
+                    "detection error";
+
+
+                currentWeapon.innerHTML =
+                    T("unk");
+
+                currentCommand.textContent =
+                    error.message;
+
+
+                rpfInfo.style.display =
+                    "block";
+
+
+                rpfVersion.textContent =
+                    "ERROR";
+
+                rpfEncryption.textContent =
+                    "-";
+
+                rpfCount.textContent =
+                    "0";
+
+                rpfFileCount.textContent =
+                    "0";
+
+            }
+
+        }
+
+
+        /* =========================================================
+           PARSEAR ÁRBOL RPF
+        ========================================================= */
+
+        async function parseArchiveTree(
+            buffer,
+            archiveName,
+            parentPath
+        ) {
+
+            const archive =
+                parseRPF7(buffer);
+
+
+            archive.name =
+                archiveName;
+
+            archive.path =
+                parentPath;
+
+            archive.originalBuffer =
+                buffer;
+
+
+            /*
+             * Mirar RPFs internos.
+             */
+
+            for (
+                const entry of archive.entries
+            ) {
+
+                if (
+                    entry.type !== "binary"
+                ) {
+
+                    continue;
+
+                }
+
+
+                if (
+                    !entry.name
+                        .toLowerCase()
+                        .endsWith(".rpf")
+                ) {
+
+                    continue;
+
+                }
+
+
+                let childBuffer;
+
+                try {
+
+                    childBuffer =
+                        getEntryRawBytes(
+                            buffer,
+                            entry
+                        );
+
+                }
+                catch (error) {
+
+                    console.warn(
+                        "No se pudo extraer RPF interno:",
+                        entry.name,
+                        error
+                    );
+
+                    continue;
+
+                }
+
+
+                /*
+                 * Intentamos reconocerlo como RPF7.
+                 */
+
+                if (
+                    !isRPF7(childBuffer)
+                ) {
+
+                    continue;
+
+                }
+
+
+                const childPath =
+                    parentPath
+                        ? parentPath +
+                        "/" +
+                        entry.name
+                        : entry.name;
+
+
+                const child =
+                    await parseArchiveTree(
+                        childBuffer,
+                        entry.name,
+                        childPath
+                    );
+
+
+                entry.childArchive =
+                    child;
+
+            }
+
+
+            return archive;
+
+        }
+
+
+        /* =========================================================
+           PARSER RPF7
+        ========================================================= */
+
+        function parseRPF7(buffer) {
+
+            const bytes =
+                new Uint8Array(buffer);
+
+            const view =
+                new DataView(buffer);
+
+
+            if (
+                bytes.length < 16
+            ) {
+
+                throw new Error(
+                    "El archivo es demasiado pequeño para ser RPF7."
+                );
+
+            }
+
+
+            const magic =
+                view.getUint32(
+                    0,
+                    true
+                );
+
+
+            if (
+                magic !== RPF7_MAGIC
+            ) {
+
+                throw new Error(
+                    "No es un RPF7 válido. Magic encontrado: " +
+                    [...bytes.slice(0, 4)]
+                        .map(
+                            x =>
+                                x.toString(16)
+                                    .padStart(2, "0")
+                        )
+                        .join(" ")
+                );
+
+            }
+
+
+            const entryCount =
+                view.getUint32(
+                    4,
+                    true
+                );
+
+
+            const namesField =
+                view.getUint32(
+                    8,
+                    true
+                );
+
+
+            const namesLength =
+                namesField &
+                0x0FFFFFFF;
+
+
+            const nameShift =
+                (
+                    namesField >>> 28
+                ) & 7;
+
+
+            const encryptionValue =
+                view.getUint32(
+                    12,
+                    true
+                );
+
+
+            const encryption =
+                getEncryptionName(
+                    encryptionValue
+                );
+
+
+            const entriesOffset =
+                16;
+
+
+            const entriesSize =
+                entryCount * 16;
+
+
+            const namesOffset =
+                entriesOffset +
+                entriesSize;
+
+
+            if (
+                namesOffset +
+                namesLength >
+                bytes.length
+            ) {
+
+                throw new Error(
+                    "La tabla de nombres queda fuera del RPF."
+                );
+
+            }
+
+
+            const names =
+                bytes.slice(
+                    namesOffset,
+                    namesOffset +
+                    namesLength
+                );
+
+
+            const entries = [];
+
+
+            for (
+                let i = 0;
+                i < entryCount;
+                i++
+            ) {
+
+                const offset =
+                    entriesOffset +
+                    i * 16;
+
+
+                const first =
+                    view.getUint32(
+                        offset,
+                        true
+                    );
+
+
+                const second =
+                    view.getUint32(
+                        offset + 4,
+                        true
+                    );
+
+
+                const third =
+                    view.getUint32(
+                        offset + 8,
+                        true
+                    );
+
+
+                const fourth =
+                    view.getUint32(
+                        offset + 12,
+                        true
+                    );
+
+
+                /*
+                 * DIRECTORY
+                 */
+
+                if (
+                    second ===
+                    DIRECTORY_IDENT
+                ) {
+
+                    const nameOffset =
+                        first;
+
+
+                    const name =
+                        readName(
+                            names,
+                            nameOffset,
+                            nameShift
+                        );
+
+
+                    entries.push({
+
+                        index: i,
+
+                        type:
+                            "directory",
+
+                        name:
+
+                            name,
+
+                        nameOffset:
+
+                            nameOffset,
+
+                        firstEntry:
+
+                            third,
+
+                        entryCount:
+
+                            fourth
+
+                    });
+
+
+                    continue;
+
+                }
+
+
+                /*
+                 * BINARY
+                 */
+
+                if (
+                    (
+                        second &
+                        0x80000000
+                    ) === 0
+                ) {
+
+                    const nameOffset =
+                        first &
+                        0xFFFF;
+
+
+                    const fileSize =
+                        (
+                            first >>> 16
+                        ) & 0xFFFFFF;
+
+
+                    const fileOffset =
+                        (
+                            second >>> 8
+                        ) & 0xFFFFFF;
+
+
+                    const uncompressedSize =
+                        third;
+
+
+                    const encryptionType =
+                        fourth;
+
+
+                    if (
+                        encryptionType !== 0 &&
+                        encryptionType !== 1
+                    ) {
+
+                        throw new Error(
+                            "EncryptionType inválido en " +
+                            i +
+                            ": " +
+                            encryptionType
+                        );
+
+                    }
+
+
+                    const name =
+                        readName(
+                            names,
+                            nameOffset,
+                            nameShift
+                        );
+
+
+                    entries.push({
+
+                        index: i,
+
+                        type:
+                            "binary",
+
+                        name:
+
+                            name,
+
+                        nameOffset:
+
+                            nameOffset,
+
+                        fileSize:
+
+                            fileSize,
+
+                        fileOffset:
+
+                            fileOffset,
+
+                        uncompressedSize:
+
+                            uncompressedSize,
+
+                        encryptionType:
+
+                            encryptionType
+
+                    });
+
+
+                    continue;
+
+                }
+
+
+                /*
+                 * RESOURCE
+                 */
+
+                const nameOffset =
+                    readUInt16(
+                        bytes,
+                        offset
+                    );
+
+
+                const resourceSize =
+                    readUInt24(
+                        bytes,
+                        offset + 2
+                    );
+
+
+                const resourceOffset =
+                    readUInt24(
+                        bytes,
+                        offset + 5
+                    ) &
+                    0x7FFFFF;
+
+
+                const name =
+                    readName(
+                        names,
+                        nameOffset,
+                        nameShift
+                    );
+
+
+                entries.push({
+
+                    index: i,
+
+                    type:
+                        "resource",
+
+                    name:
+
+                        name,
+
+                    nameOffset:
+
+                        nameOffset,
+
+                    fileSize:
+
+                        resourceSize,
+
+                    fileOffset:
+
+                        resourceOffset,
+
+                    systemFlags:
+
+                        third,
+
+                    graphicsFlags:
+
+                        fourth
+
+                });
+
+            }
+
+
+            /*
+             * Construir rutas.
+             */
+
+            buildDirectoryPaths(
+                entries,
+                0,
+                "",
+                new Set()
+            );
+
+
+            return {
+
+                version:
+                    "RPF7",
+
+                encryption:
+                    encryption,
+
+                encryptionValue:
+                    encryptionValue,
+
+                namesField:
+                    namesField,
+
+                nameShift:
+                    nameShift,
+
+                entries:
+                    entries,
+
+                names:
+                    names,
+
+                originalBuffer:
+                    buffer
+
+            };
+
+        }
+
+
+        /* =========================================================
+           BUILD PATHS
+        ========================================================= */
+
+        function buildDirectoryPaths(
+            entries,
+            directoryIndex,
+            parentPath,
+            visited
+        ) {
+
+            if (
+                visited.has(
+                    directoryIndex
+                )
+            ) {
+
+                return;
+
+            }
+
+
+            visited.add(
+                directoryIndex
+            );
+
+
+            const directory =
+                entries[
+                directoryIndex
+                ];
+
+
+            if (
+                !directory ||
+                directory.type !==
+                "directory"
+            ) {
+
+                return;
+
+            }
+
+
+            const first =
+                directory.firstEntry;
+
+            const count =
+                directory.entryCount;
+
+
+            for (
+                let i = 0;
+                i < count;
+                i++
+            ) {
+
+                const index =
+                    first + i;
+
+
+                if (
+                    index < 0 ||
+                    index >= entries.length
+                ) {
+
+                    continue;
+
+                }
+
+
+                const entry =
+                    entries[index];
+
+
+                if (!entry) {
+
+                    continue;
+
+                }
+
+
+                const path =
+                    parentPath
+                        ? parentPath +
+                        "/" +
+                        entry.name
+                        : entry.name;
+
+
+                entry.fullPath =
+                    path;
+
+
+                if (
+                    entry.type ===
+                    "directory"
+                ) {
+
+                    buildDirectoryPaths(
+                        entries,
+                        index,
+                        path,
+                        visited
+                    );
+
+                }
+
+            }
+
+        }
+
+
+        /* =========================================================
+           EXTRAER BYTES RAW
+        ========================================================= */
+
+        function getEntryRawBytes(
+            buffer,
+            entry
+        ) {
+
+            const bytes =
+                new Uint8Array(buffer);
+
+
+            const start =
+                entry.fileOffset *
+                RPF_BLOCK;
+
+
+            if (
+                start < 0 ||
+                start >= bytes.length
+            ) {
+
+                throw new Error(
+                    "Offset inválido para " +
+                    entry.name
+                );
+
+            }
+
+
+            /*
+             * IMPORTANTE:
+             *
+             * FileSize es el tamaño ALMACENADO.
+             * UncompressedSize es el tamaño DESCOMPRIMIDO.
+             *
+             * Para entradas Compressed/Encrypted debemos copiar FileSize
+             * bytes tal cual. No intentamos descifrar ni descomprimir.
+             */
+
+            let size =
+                entry.fileSize;
+
+
+            if (
+                entry.type === "binary" &&
+                size === 0
+            ) {
+
+                size =
+                    entry.uncompressedSize;
+
+            }
+
+
+            if (
+                entry.type === "resource" &&
+                size === 0xFFFFFF
+            ) {
+
+                size =
+                    readResourceRealSize(
+                        bytes,
+                        start
+                    );
+
+            }
+
+
+            if (
+                size <= 0
+            ) {
+
+                return new ArrayBuffer(0);
+
+            }
+
+
+            if (
+                start + size >
+                bytes.length
+            ) {
+
+                throw new Error(
+                    "El archivo " +
+                    entry.name +
+                    " apunta fuera del RPF. " +
+                    "Offset=" + start +
+                    ", Size=" + size +
+                    ", RPF=" + bytes.length
+                );
+
+            }
+
+
+            return bytes.slice(
+                start,
+                start + size
+            ).buffer;
+
+        }
+
+
+        /* =========================================================
+           CONSTRUIR ARCHIVO RPF
+        ========================================================= */
+
+        function rebuildArchive(
+            archive,
+            renameFrom,
+            renameTo
+        ) {
+
+            /*
+             * RECONSTRUCCIÓN SEGURA PARA SKINS RPF7
+             *
+             * Solo cambiamos nombres.
+             * Los bytes de YDR/YTD/RSC se copian exactamente como estaban,
+             * conservando compresión y cifrado por entrada.
+             */
+
+            const preparedEntries = [];
+
+
+            for (
+                const entry of archive.entries
+            ) {
+
+                const newEntry = {
+                    ...entry
+                };
+
+
+                /*
+                 * RPF interno ya parseado.
+                 */
+
+                if (
+                    entry.childArchive
+                ) {
+
+                    const childResult =
+                        rebuildArchive(
+                            entry.childArchive,
+                            renameFrom,
+                            renameTo
+                        );
+
+
+                    /*
+                     * Si el RPF hijo estaba comprimido o cifrado como entrada,
+                     * no podemos sustituirlo sin volver a aplicar ese formato.
+                     * En ese caso damos un error claro en vez de generar un RPF
+                     * corrupto.
+                     */
+
+                    if (
+                        entry.type === "binary" &&
+                        entry.fileSize !== 0
+                    ) {
+
+                        throw new Error(
+                            "El RPF interno " +
+                            entry.name +
+                            " está comprimido/cifrado. " +
+                            "Esta versión puede conservar YDR/YTD Compressed/Encrypted, " +
+                            "pero no puede reemplazar un RPF hijo comprimido/cifrado sin " +
+                            "reaplicar sus claves/compresión."
+                        );
+
+                    }
+
+
+                    newEntry.generatedData =
+                        childResult.buffer;
+
+
+                    newEntry.fileSize =
+                        0;
+
+
+                    newEntry.uncompressedSize =
+                        childResult.buffer.byteLength;
+
+
+                    newEntry.encryptionType =
+                        0;
+
+                }
+                else {
+
+                    /*
+                     * Copiar los datos almacenados EXACTAMENTE.
+                     */
+
+                    if (
+                        entry.type === "binary" ||
+                        entry.type === "resource"
+                    ) {
+
+                        newEntry.generatedData =
+                            getEntryRawBytes(
+                                archive.originalBuffer,
+                                entry
+                            );
+
+                    }
+
+                }
+
+
+                /* Cambiar solo el nombre. */
+
+                if (
+                    entry.type !== "directory"
+                ) {
+
+                    newEntry.name =
+                        renameWeaponName(
+                            entry.name,
+                            renameFrom,
+                            renameTo
+                        );
+
+                }
+
+
+                preparedEntries.push(
+                    newEntry
+                );
+
+            }
+
+
+            const nameResult =
+                buildNameTable(
+                    archive.entries,
+                    preparedEntries
+                );
+
+
+            const entryCount =
+                archive.entries.length;
+
+
+            const namesBuffer =
+                nameResult.buffer;
+
+
+            const headerSize =
+                16;
+
+
+            const entriesSize =
+                entryCount * 16;
+
+
+            const tocEnd =
+                headerSize +
+                entriesSize +
+                namesBuffer.byteLength;
+
+
+            const dataStart =
+                align512(
+                    tocEnd
+                );
+
+
+            let currentOffset =
+                dataStart;
+
+
+            for (
+                const entry of preparedEntries
+            ) {
+
+                if (
+                    entry.type === "directory"
+                ) {
+
+                    continue;
+
+                }
+
+
+                currentOffset =
+                    align512(
+                        currentOffset
+                    );
+
+
+                entry.newFileOffset =
+                    currentOffset /
+                    RPF_BLOCK;
+
+
+                entry.generatedSize =
+                    entry.generatedData
+                        ? entry.generatedData.byteLength
+                        : 0;
+
+
+                currentOffset +=
+                    entry.generatedSize;
+
+            }
+
+
+            const totalSize =
+                align512(
+                    currentOffset
+                );
+
+
+            const output =
+                new Uint8Array(
+                    totalSize
+                );
+
+
+            const view =
+                new DataView(
+                    output.buffer
+                );
+
+
+            /* HEADER */
+
+            view.setUint32(
+                0,
+                RPF7_MAGIC,
+                true
+            );
+
+
+            view.setUint32(
+                4,
+                entryCount,
+                true
+            );
+
+
+            view.setUint32(
+                8,
+                namesBuffer.byteLength,
+                true
+            );
+
+
+            /*
+             * Mantener exactamente el tipo de TOC original.
+             * Para NONE/OPEN la tabla sigue siendo legible.
+             */
+
+            view.setUint32(
+                12,
+                archive.encryptionValue >>> 0,
+                true
+            );
+
+
+            /* ENTRIES */
+
+            for (
+                let i = 0;
+                i < preparedEntries.length;
+                i++
+            ) {
+
+                const entry =
+                    preparedEntries[i];
+
+
+                const offset =
+                    16 +
+                    i * 16;
+
+
+                if (
+                    entry.type === "directory"
+                ) {
+
+                    view.setUint32(
+                        offset,
+                        nameResult.offsets[i],
+                        true
+                    );
+
+                    view.setUint32(
+                        offset + 4,
+                        DIRECTORY_IDENT,
+                        true
+                    );
+
+                    view.setUint32(
+                        offset + 8,
+                        entry.firstEntry,
+                        true
+                    );
+
+                    view.setUint32(
+                        offset + 12,
+                        entry.entryCount,
+                        true
+                    );
+
+                    continue;
+
+                }
+
+
+                if (
+                    entry.type === "binary"
+                ) {
+
+                    const nameOffset =
+                        nameResult.offsets[i];
+
+                    const wasCompressed =
+                        entry.fileSize !== 0;
+
+
+                    /*
+                     * NO recalcular el flag de compresión.
+                     * Conservamos FileSize exactamente como venía.
+                     * Los bytes almacenados se copian byte por byte.
+                     */
+                    const storedSize =
+                        entry.fileSize;
+
+                    if (
+                        storedSize !== 0 &&
+                        entry.generatedSize !== storedSize
+                    ) {
+                        throw new Error(
+                            "El tamaño almacenado de " +
+                            entry.name +
+                            " cambió durante la reconstrucción."
+                        );
+                    }
+
+
+                    writeUInt16(
+                        output,
+                        offset,
+                        nameOffset
+                    );
+
+                    writeUInt24(
+                        output,
+                        offset + 2,
+                        storedSize
+                    );
+
+                    writeUInt24(
+                        output,
+                        offset + 5,
+                        entry.newFileOffset
+                    );
+
+                    view.setUint32(
+                        offset + 8,
+                        entry.uncompressedSize >>> 0,
+                        true
+                    );
+
+                    /*
+                     * Conservar el flag de cifrado por entrada.
+                     */
+
+                    view.setUint32(
+                        offset + 12,
+                        entry.encryptionType >>> 0,
+                        true
+                    );
+
+                    continue;
+
+                }
+
+
+                if (
+                    entry.type === "resource"
+                ) {
+
+                    const nameOffset =
+                        nameResult.offsets[i];
+
+                    /*
+                     * RESOURCE:
+                     *
+                     * El bit 0x800000 del campo de offset es el indicador
+                     * que hace que GTA V/OpenIV interprete esta entrada como
+                     * RESOURCE. Si lo perdemos, OpenIV la interpreta como
+                     * BINARY y termina mostrando "Compressed;Encrypted".
+                     *
+                     * Conservamos FileSize exactamente como venía.
+                     * Si era 0xFFFFFF (sentinel), también se conserva.
+                     */
+                    const resourceSize =
+                        entry.fileSize;
+
+                    const resourceOffset =
+                        entry.newFileOffset;
+
+                    if (
+                        resourceOffset > 0x7FFFFF
+                    ) {
+                        throw new Error(
+                            "Offset de Resource demasiado grande: " +
+                            entry.name
+                        );
+                    }
+
+                    if (
+                        resourceSize !== 0xFFFFFF &&
+                        resourceSize !== entry.generatedSize
+                    ) {
+                        throw new Error(
+                            "El tamaño del Resource " +
+                            entry.name +
+                            " cambió durante la reconstrucción."
+                        );
+                    }
+
+                    writeUInt16(
+                        output,
+                        offset,
+                        nameOffset
+                    );
+
+                    writeUInt24(
+                        output,
+                        offset + 2,
+                        resourceSize
+                    );
+
+                    /*
+                     * 0x800000 = RESOURCE flag.
+                     */
+                    writeUInt24(
+                        output,
+                        offset + 5,
+                        resourceOffset | 0x800000
+                    );
+
+                    view.setUint32(
+                        offset + 8,
+                        entry.systemFlags >>> 0,
+                        true
+                    );
+
+                    view.setUint32(
+                        offset + 12,
+                        entry.graphicsFlags >>> 0,
+                        true
+                    );
+
+                }
+
+            }
+
+
+            /* NOMBRES */
+
+            output.set(
+                new Uint8Array(
+                    namesBuffer
+                ),
+                16 +
+                entriesSize
+            );
+
+
+            /* DATOS */
+
+            for (
+                const entry of preparedEntries
+            ) {
+
+                if (
+                    entry.type === "directory" ||
+                    !entry.generatedData
+                ) {
+
+                    continue;
+
+                }
+
+
+                const position =
+                    entry.newFileOffset *
+                    RPF_BLOCK;
+
+
+                output.set(
+                    new Uint8Array(
+                        entry.generatedData
+                    ),
+                    position
+                );
+
+            }
+
+
+            return {
+
+                buffer:
+                    output.buffer,
+
+                changedFiles:
+                    preparedEntries.filter(
+                        (entry, index) => {
+
+                            return (
+                                entry.type !== "directory" &&
+                                entry.name !==
+                                archive.entries[index].name
+                            );
+
+                        }
+                    ).length
+
+            };
+
+        }
+
+
+        /* =========================================================
+           TABLA DE NOMBRES
+        ========================================================= */
+
+        function buildNameTable(
+            oldEntries,
+            newEntries
+        ) {
+
+            const encoder =
+                new TextEncoder();
+
+
+            const chunks = [];
+
+            const offsets = [];
+
+            let total =
+                0;
+
+
+            for (
+                let i = 0;
+                i < newEntries.length;
+                i++
+            ) {
+
+                const name =
+                    newEntries[i].name ||
+                    "";
+
+
+                offsets[i] =
+                    total;
+
+
+                const bytes =
+                    encoder.encode(
+                        name
+                    );
+
+
+                chunks.push(
+                    bytes
+                );
+
+
+                chunks.push(
+                    new Uint8Array([0])
+                );
+
+
+                total +=
+                    bytes.length +
+                    1;
+
+            }
+
+
+            const result =
+                new Uint8Array(
+                    total
+                );
+
+
+            let position =
+                0;
+
+
+            for (
+                const chunk of chunks
+            ) {
+
+                result.set(
+                    chunk,
+                    position
+                );
+
+                position +=
+                    chunk.length;
+
+            }
+
+
+            /*
+             * RPF7 utiliza NameOffset de 16 bits.
+             */
+
+            if (
+                result.length >
+                65535
+            ) {
+
+                throw new Error(
+                    "La tabla de nombres supera 65535 bytes."
+                );
+
+            }
+
+
+            return {
+
+                buffer:
+                    result.buffer,
+
+                offsets:
+                    offsets
+
+            };
+
+        }
+
+
+        /* =========================================================
+           RENOMBRAR ARMA
+        ========================================================= */
+
+        function renameWeaponName(
+            name,
+            from,
+            to
+        ) {
+
+            if (
+                !name
+            ) {
+
+                return name;
+
+            }
+
+
+            /*
+             * Solo modificamos el nombre.
+             *
+             * Ejemplo:
+             *
+             * w_pi_pistolmk2_hi.ydr
+             *
+             * ->
+             *
+             * w_pi_pistol_hi.ydr
+             */
+
+
+            const lower =
+                name.toLowerCase();
+
+
+            const token =
+                "w_pi_" +
+                from.toLowerCase();
+
+
+            const replacement =
+                "w_pi_" +
+                to;
+
+
+            /*
+             * Reemplazo únicamente de la
+             * parte del arma.
+             */
+
+            const index =
+                lower.indexOf(
+                    token
+                );
+
+
+            if (
+                index === -1
+            ) {
+
+                return name;
+
+            }
+
+
+            return (
+                name.substring(
+                    0,
+                    index
+                ) +
+
+                name.substring(
+                    index,
+                    index + token.length
+                ).replace(
+                    token,
+                    replacement
+                ) +
+
+                name.substring(
+                    index + token.length
+                )
+            );
+
+        }
+
+
+        /* =========================================================
+           DETECTAR ARMA
+        ========================================================= */
+
+        function detectWeapon(
+            files
+        ) {
+
+            const names =
+                files.map(
+                    file =>
+                        (
+                            file.name ||
+                            file.path ||
+                            ""
+                        ).toLowerCase()
+                );
+
+
+            /*
+             * SIEMPRE MK2 ANTES QUE NORMAL.
+             */
+
+            const order = [
+
+                "ceramic_pistol",
+
+                "sns_pistolmk2",
+
+                "pistolmk2",
+
+                "combatpistol",
+
+                "vintage_pistol",
+
+                "sns_pistol",
+
+                "pistol"
+
+            ];
+
+
+            for (
+                const command of order
+            ) {
+
+                const weapon =
+                    WEAPONS.find(
+                        item =>
+                            item.command ===
+                            command
+                    );
+
+
+                if (
+                    !weapon
+                ) {
+
+                    continue;
+
+                }
+
+
+                if (
+                    names.some(
+                        name =>
+                            name.includes(
+                                weapon.pattern
+                            )
+                    )
+                ) {
+
+                    return weapon;
+
+                }
+
+            }
+
+
+            return null;
+
+        }
+
+
+        /* =========================================================
+           BUSCAR ARCHIVOS DEL ARMA
+        ========================================================= */
+
+        function findAllWeaponFiles(
+            archive,
+            result = []
+        ) {
+
+            for (
+                const entry of archive.entries
+            ) {
+
+                if (
+                    entry.type ===
+                    "directory"
+                ) {
+
+                    continue;
+
+                }
+
+
+                if (
+                    entry.childArchive
+                ) {
+
+                    findAllWeaponFiles(
+                        entry.childArchive,
+                        result
+                    );
+
+                    continue;
+
+                }
+
+
+                const name =
+                    (
+                        entry.name ||
+                        ""
+                    ).toLowerCase();
+
+
+                if (
+                    name.startsWith(
+                        "w_pi_"
+                    ) &&
+                    (
+                        name.endsWith(".ydr") ||
+                        name.endsWith(".ytd")
+                    )
+                ) {
+
+                    result.push({
+
+                        ...entry,
+
+                        archive:
+                            archive,
+
+                        path:
+                            entry.fullPath ||
+                            entry.name
+
+                    });
+
+                }
+
+            }
+
+
+            return result;
+
+        }
+
+
+        /* =========================================================
+           COLECCIONAR ARCHIVOS
+        ========================================================= */
+
+        function collectFinalFiles(
+            archive,
+            result = []
+        ) {
+
+            for (
+                const entry of archive.entries
+            ) {
+
+                if (
+                    entry.type ===
+                    "directory"
+                ) {
+
+                    continue;
+
+                }
+
+
+                if (
+                    entry.childArchive
+                ) {
+
+                    collectFinalFiles(
+                        entry.childArchive,
+                        result
+                    );
+
+                    continue;
+
+                }
+
+
+                result.push({
+
+                    ...entry,
+
+                    path:
+                        entry.fullPath ||
+                        entry.name
+
+                });
+
+            }
+
+
+            return result;
+
+        }
+
+
+        /* =========================================================
+           COLECCIONAR ARCHIVOS RPF
+        ========================================================= */
+
+        function collectArchives(
+            archive,
+            result = []
+        ) {
+
+            result.push(
+                archive
+            );
+
+
+            for (
+                const entry of archive.entries
+            ) {
+
+                if (
+                    entry.childArchive
+                ) {
+
+                    collectArchives(
+                        entry.childArchive,
+                        result
+                    );
+
+                }
+
+            }
+
+
+            return result;
+
+        }
+
+
+        /* =========================================================
+           MOSTRAR ARCHIVOS
+        ========================================================= */
+
+        function showFiles(
+            files
+        ) {
+
+            fileList.innerHTML =
+                "";
+
+
+            const sorted =
+                [...files].sort(
+                    (a, b) =>
+                        (
+                            a.path ||
+                            ""
+                        ).localeCompare(
+                            b.path ||
+                            ""
+                        )
+                );
+
+
+            for (
+                const file of sorted
+            ) {
+
+                const row =
+                    document.createElement(
+                        "div"
+                    );
+
+
+                row.className =
+                    "internal-file";
+
+
+                row.textContent =
+                    file.path ||
+                    file.name;
+
+
+                fileList.appendChild(
+                    row
+                );
+
+            }
+
+
+            internalFiles.style.display =
+                "block";
+
+        }
+
+
+        /* =========================================================
+           RESALTAR
+        ========================================================= */
+
+        function highlightWeaponFiles(
+            weapon
+        ) {
+
+            if (
+                !weapon
+            ) {
+
+                return;
+
+            }
+
+
+            const rows =
+                fileList.querySelectorAll(
+                    ".internal-file"
+                );
+
+
+            rows.forEach(
+                row => {
+
+                    const name =
+                        row.textContent
+                            .toLowerCase();
+
+
+                    if (
+                        name.includes(
+                            weapon.pattern
+                        )
+                    ) {
+
+                        row.classList.add(
+                            "weapon-match"
+                        );
+
+                    }
+
+                }
+            );
+
+        }
+
+
+        /* =========================================================
+           SELECT
+        ========================================================= */
+
+        targetWeapon.addEventListener(
+            "change",
+            updateButton
+        );
+
+
+        /* =========================================================
+           BOTÓN
+        ========================================================= */
+
+        function updateButton() {
+
+            if (
+                !selectedFile ||
+                !detectedWeapon ||
+                !targetWeapon.value
+            ) {
+
+                disableConvert();
+
+                return;
+
+            }
+
+
+            if (
+                targetWeapon.value ===
+                detectedWeapon.command
+            ) {
+
+                disableConvert();
+
+                return;
+
+            }
+
+
+            convertBtn.disabled =
+                false;
+
+            convertBtn.classList.add(
+                "active"
+            );
+
+        }
+
+
+        /* =========================================================
+           DESACTIVAR
+        ========================================================= */
+
+        function disableConvert() {
+
+            convertBtn.disabled =
+                true;
+
+            convertBtn.classList.remove(
+                "active"
+            );
+
+        }
+
+
+        /* =========================================================
+           CONVERTIR
+        ========================================================= */
+
+        convertBtn.addEventListener(
+            "click",
+            async () => {
+
+                const target =
+                    WEAPONS.find(
+                        weapon =>
+                            weapon.command ===
+                            targetWeapon.value
+                    );
+
+
+                if (
+                    !target ||
+                    !detectedWeapon ||
+                    !rootArchive
+                ) {
+
+                    return;
+
+                }
+
+
+                convertBtn.disabled =
+                    true;
+
+
+                status.style.display =
+                    "block";
+
+
+                status.innerHTML =
+                    T("prep");
+
+
+                try {
+
+                    /*
+                     * IMPORTANTE:
+                     *
+                     * Para evitar cambiar accidentalmente
+                     * "pistol" dentro de otro nombre,
+                     * se usa el comando detectado exacto.
+                     */
+
+                    const result =
+                        rebuildArchive(
+                            rootArchive,
+                            detectedWeapon.command,
+                            target.command
+                        );
+
+
+                    if (
+                        !result ||
+                        !result.buffer
+                    ) {
+
+                        throw new Error(
+                            "No se pudo reconstruir el RPF."
+                        );
+
+                    }
+
+
+                    convertedBlob =
+                        new Blob(
+                            [
+                                result.buffer
+                            ],
+                            {
+                                type:
+                                    "application/octet-stream"
+                            }
+                        );
+
+
+                    convertedName =
+                        target.name.toLowerCase() + " cmd.rpf";
+
+
+                    status.innerHTML =
+                        "<span style='color:#79c98a'>" +
+                        T("done") +
+                        "</span><br><br>" +
+
+                        T("ofile") + " <strong>" +
+                        escapeHtml(
+                            selectedFile.name
+                        ) +
+                        "</strong><br>" +
+
+                        T("ow") + " <strong>" +
+                        escapeHtml(
+                            detectedWeapon.name
+                        ) +
+                        "</strong><br>" +
+
+                        T("oc") + " <strong>" +
+                        escapeHtml(
+                            detectedWeapon.command
+                        ) +
+                        "</strong><br>" +
+
+                        T("nw") + " <strong>" +
+                        escapeHtml(
+                            target.name
+                        ) +
+                        "</strong><br>" +
+
+                        T("nc") + " <strong>" +
+                        escapeHtml(
+                            target.command
+                        ) +
+                        "</strong><br><br>" +
+
+                        "<span style='color:#79c98a'>" +
+                        T("ready") +
+                        "</span>";
+
+
+                    downloadBtn.querySelector("span").textContent = "⬇ " + convertedName;
+downloadBtn.disabled =
+                        false;
+
+                    downloadBtn.classList.add(
+                        "active"
+                    );
+
+
+                }
+                catch (error) {
+
+                    console.error(
+                        error
+                    );
+
+
+                    status.innerHTML =
+                        "<span style='color:#d47777'>" +
+                        T("err") + "<br><br>" +
+                        escapeHtml(
+                            error.message
+                        ) +
+                        "</span>";
+
+
+                    convertedBlob =
+                        null;
+
+
+                    downloadBtn.disabled =
+                        true;
+
+                    downloadBtn.classList.remove(
+                        "active"
+                    );
+
+                }
+                finally {
+
+                    convertBtn.disabled =
+                        false;
+
+                }
+
+            }
+        );
+
+
+        /* =========================================================
+           DOWNLOAD
+        ========================================================= */
+
+        downloadBtn.addEventListener(
+            "click",
+            () => {
+
+                if (
+                    !convertedBlob
+                ) {
+
+                    return;
+
+                }
+
+
+                const url =
+                    URL.createObjectURL(
+                        convertedBlob
+                    );
+
+
+                const a =
+                    document.createElement(
+                        "a"
+                    );
+
+
+                a.href =
+                    url;
+
+                a.download =
+                    convertedName;
+
+
+                document.body.appendChild(
+                    a
+                );
+
+
+                a.click();
+
+
+                a.remove();
+
+
+                setTimeout(
+                    () => {
+
+                        URL.revokeObjectURL(
+                            url
+                        );
+
+                    },
+                    1000
+                );
+
+            }
+        );
+
+
+        /* =========================================================
+           CREAR NOMBRE
+        ========================================================= */
+
+        function createConvertedName(
+            original,
+            command
+        ) {
+
+            const lower =
+                original.toLowerCase();
+
+
+            if (
+                lower.endsWith(".rpf")
+            ) {
+
+                return (
+                    original.slice(
+                        0,
+                        -4
+                    ) +
+                    "_" +
+                    command +
+                    ".rpf"
+                );
+
+            }
+
+
+            return (
+                original +
+                "_" +
+                command +
+                ".rpf"
+            );
+
+        }
+
+
+        /* =========================================================
+           ES RPF7
+        ========================================================= */
+
+        function isRPF7(
+            buffer
+        ) {
+
+            if (
+                !buffer ||
+                buffer.byteLength < 4
+            ) {
+
+                return false;
+
+            }
+
+
+            const view =
+                new DataView(
+                    buffer
+                );
+
+
+            return (
+                view.getUint32(
+                    0,
+                    true
+                ) ===
+                RPF7_MAGIC
+            );
+
+        }
+
+
+        /* =========================================================
+           READ NAME
+        ========================================================= */
+
+        function readName(
+            names,
+            nameOffset,
+            shift
+        ) {
+
+            const realOffset =
+                nameOffset <<
+                shift;
+
+
+            if (
+                realOffset < 0 ||
+                realOffset >=
+                names.length
+            ) {
+
+                return "";
+
+            }
+
+
+            let end =
+                realOffset;
+
+
+            while (
+                end < names.length &&
+                names[end] !== 0
+            ) {
+
+                end++;
+
+            }
+
+
+            try {
+
+                return new TextDecoder(
+                    "latin1"
+                ).decode(
+                    names.slice(
+                        realOffset,
+                        end
+                    )
+                );
+
+            }
+            catch {
+
+                return "";
+
+            }
+
+        }
+
+
+        /* =========================================================
+           READ UINT16
+        ========================================================= */
+
+        function readUInt16(
+            bytes,
+            offset
+        ) {
+
+            return (
+                bytes[offset] |
+                (
+                    bytes[offset + 1] <<
+                    8
+                )
+            ) >>> 0;
+
+        }
+
+
+        /* =========================================================
+           READ UINT24
+        ========================================================= */
+
+        function readUInt24(
+            bytes,
+            offset
+        ) {
+
+            return (
+                bytes[offset] |
+                (
+                    bytes[offset + 1] <<
+                    8
+                ) |
+                (
+                    bytes[offset + 2] <<
+                    16
+                )
+            ) >>> 0;
+
+        }
+
+
+        /* =========================================================
+           WRITE UINT16
+        ========================================================= */
+
+        function writeUInt16(
+            bytes,
+            offset,
+            value
+        ) {
+
+            bytes[offset] =
+                value &
+                0xFF;
+
+
+            bytes[offset + 1] =
+                (
+                    value >>> 8
+                ) &
+                0xFF;
+
+        }
+
+
+        /* =========================================================
+           WRITE UINT24
+        ========================================================= */
+
+        function writeUInt24(
+            bytes,
+            offset,
+            value
+        ) {
+
+            bytes[offset] =
+                value &
+                0xFF;
+
+
+            bytes[offset + 1] =
+                (
+                    value >>> 8
+                ) &
+                0xFF;
+
+
+            bytes[offset + 2] =
+                (
+                    value >>> 16
+                ) &
+                0xFF;
+
+        }
+
+
+        /* =========================================================
+           RESOURCE REAL SIZE
+        ========================================================= */
+
+        function readResourceRealSize(
+            bytes,
+            offset
+        ) {
+
+            if (
+                offset + 15 >=
+                bytes.length
+            ) {
+
+                throw new Error(
+                    "No se puede leer el tamaño del resource."
+                );
+
+            }
+
+
+            return (
+                bytes[offset + 7] |
+                (
+                    bytes[offset + 14] <<
+                    8
+                ) |
+                (
+                    bytes[offset + 5] <<
+                    16
+                ) |
+                (
+                    bytes[offset + 2] <<
+                    24
+                )
+            ) >>> 0;
+
+        }
+
+
+        /* =========================================================
+           ALIGN 512
+        ========================================================= */
+
+        function align512(
+            value
+        ) {
+
+            return (
+                Math.ceil(
+                    value /
+                    RPF_BLOCK
+                ) *
+                RPF_BLOCK
+            );
+
+        }
+
+
+        /* =========================================================
+           ENCRYPTION
+        ========================================================= */
+
+        function getEncryptionName(
+            value
+        ) {
+
+            if (
+                value === 0
+            ) {
+
+                return "NONE";
+
+            }
+
+
+            if (
+                value ===
+                OPEN_ENCRYPTION
+            ) {
+
+                return "OPEN";
+
+            }
+
+
+            if (
+                value ===
+                0x0FFFFFF9
+            ) {
+
+                return "AES";
+
+            }
+
+
+            if (
+                value ===
+                0x0FEFFFFF
+            ) {
+
+                return "NG";
+
+            }
+
+
+            return (
+                "0x" +
+                value
+                    .toString(16)
+                    .toUpperCase()
+            );
+
+        }
+
+
+        /* =========================================================
+           ESCAPE
+        ========================================================= */
+
+        function escapeHtml(
+            text
+        ) {
+
+            return String(text)
+
+                .replace(
+                    /&/g,
+                    "&amp;"
+                )
+
+                .replace(
+                    /</g,
+                    "&lt;"
+                )
+
+                .replace(
+                    />/g,
+                    "&gt;"
+                )
+
+                .replace(
+                    /"/g,
+                    "&quot;"
+                )
+
+                .replace(
+                    /'/g,
+                    "&#039;"
+                );
+
+        }
+
+
+        /* =========================================================
+           SIZE
+        ========================================================= */
+
+        function formatSize(
+            bytes
+        ) {
+
+            if (
+                bytes < 1024
+            ) {
+
+                return (
+                    bytes +
+                    " B"
+                );
+
+            }
+
+
+            if (
+                bytes <
+                1024 * 1024
+            ) {
+
+                return (
+                    (
+                        bytes /
+                        1024
+                    ).toFixed(2) +
+                    " KB"
+                );
+
+            }
+
+
+            if (
+                bytes <
+                1024 *
+                1024 *
+                1024
+            ) {
+
+                return (
+                    (
+                        bytes /
+                        (1024 * 1024)
+                    ).toFixed(2) +
+                    " MB"
+                );
+
+            }
+
+
+            return (
+                (
+                    bytes /
+                    (1024 *
+                        1024 *
+                        1024)
+                ).toFixed(2) +
+                " GB"
+            );
+
+        }
+
+
+        /* =========================================================
+           REMOVE
+        ========================================================= */
+
+        removeBtn.addEventListener(
+            "click",
+            () => {
+
+                selectedFile = null;
+
+                detectedWeapon = null;
+
+                rootArchive = null;
+
+                finalWeaponFiles = [];
+
+                convertedBlob = null;
+
+                convertedName = "";
+
+
+                fileInput.value = "";
+
+
+                uploaded.style.display =
+                    "none";
+
+                dropZone.style.display =
+                    "flex";
+
+
+                detected.innerHTML =
+                    T("wait");
+
+
+                currentWeapon.innerHTML =
+                    T("unk");
+
+                currentCommand.textContent =
+                    "—";
+
+
+                targetWeapon.value =
+                    "";
+
+
+                internalFiles.style.display =
+                    "none";
+
+                rpfInfo.style.display =
+                    "none";
+
+
+                status.style.display =
+                    "none";
+
+
+                fileList.innerHTML =
+                    "";
+
+
+                downloadBtn.disabled =
+                    true;
+
+                downloadBtn.classList.remove(
+                    "active"
+                );
+
+
+                disableConvert();
+
+            }
+        );
+
+    
+        function resetDownload() {
+            convertedBlob = null;
+            downloadBtn.disabled = true;
+            downloadBtn.classList.remove("active");
+            applyLanguage(languageSelect.value);
+            status.style.display = "none";
+        }
+        targetWeapon.addEventListener("change", resetDownload);
+        fileInput.addEventListener("change", resetDownload);
+        dropZone.addEventListener("drop", resetDownload);
+        removeBtn.addEventListener("click", resetDownload);
+        languageSelect.addEventListener("change", () => {
+            if (convertedBlob) downloadBtn.querySelector("span").textContent = "⬇ " + convertedName;
+        });
+    </script>
+
+<div class="veil" id="veil" data-i18n="drop">Suelta tu .rpf</div>
+<script>
+(() => {
+    const $ = id => document.getElementById(id);
+    const sel = $("targetWeapon"), aside = document.querySelector("aside"), veil = $("veil");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const img = aside.querySelector("img"), stage = document.createElement("div");
+    stage.className = "stage";
+    img.before(stage);
+    stage.append(img);
+    const steps = document.createElement("ol");
+    steps.className = "steps";
+    steps.setAttribute("aria-hidden", "true");
+    steps.innerHTML = "<li></li><li></li><li></li>";
+    aside.append(steps);
+
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    for (const o of [...sel.options].filter(o => o.value)) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.v = o.value;
+        b.textContent = o.textContent.split("—")[0].trim();
+        b.onclick = () => { sel.value = o.value; sel.dispatchEvent(new Event("change")); sync(); };
+        chips.append(b);
+    }
+    document.querySelector(".convert-row").after(chips);
+    sel.tabIndex = -1;
+
+    function sync() {
+        const current = $("currentCommand").textContent.trim();
+        for (const b of chips.children) {
+            b.disabled = b.dataset.v === current;
+            b.setAttribute("aria-pressed", b.dataset.v === sel.value);
+        }
+        const loaded = WEAPONS.some(w => w.command === current);
+        const done = $("downloadBtn").classList.contains("active");
+        [loaded, loaded && !!sel.value && sel.value !== current, done]
+            .forEach((on, i) => steps.children[i].classList.toggle("on", on));
+        document.body.classList.toggle("ready", done);
+        $("detection").classList.toggle("scan", !!$("detected").querySelector("[data-i18n=anRpf]"));
+    }
+    const watch = new MutationObserver(sync);
+    for (const id of ["currentCommand", "detected", "downloadBtn"])
+        watch.observe($(id), { childList: true, characterData: true, subtree: true, attributes: true });
+    $("removeBtn").addEventListener("click", sync);
+    sync();
+
+    addEventListener("pointermove", e => {
+        if (calm || e.pointerType !== "mouse") return;
+        const s = document.body.style;
+        s.setProperty("--x", e.clientX + "px");
+        s.setProperty("--y", e.clientY + "px");
+        stage.style.setProperty("--ry", (e.clientX / innerWidth - .5) * 16 + "deg");
+        stage.style.setProperty("--rx", (.5 - e.clientY / innerHeight) * 10 + "deg");
+    });
+
+    const hasFiles = e => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+    addEventListener("dragover", e => { if (hasFiles(e)) { e.preventDefault(); veil.classList.add("show"); } });
+    addEventListener("dragleave", e => { if (!e.relatedTarget) veil.classList.remove("show"); });
+    addEventListener("drop", e => {
+        veil.classList.remove("show");
+        if (!hasFiles(e)) return;
+        const handled = e.defaultPrevented;
+        e.preventDefault();
+        if (!handled && e.dataTransfer.files[0]) { resetDownload(); loadRPF(e.dataTransfer.files[0]); }
+    });
+})();
+</script>
+</body></html>
