@@ -1,0 +1,12 @@
+/* cristal tipo iOS */
+:root{--glass:linear-gradient(145deg,#ffffff1c,#ffffff07 45%,#ffffff0d);--blur:blur(22px) saturate(180%);--rim:inset 0 1px 0 #ffffff55,inset 0 -1px 0 #ffffff14,0 18px 40px #0008}
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;background:radial-gradient(circle at 18% 22%,#8fa6c455,transparent 24%),radial-gradient(circle at 82% 70%,#b9a9c944,transparent 26%),radial-gradient(circle at 62% 8%,#ffffff30,transparent 18%),radial-gradient(circle at 30% 88%,#7fb0b033,transparent 22%);animation:drift 16s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate(5%,-4%) scale(1.08)}}
+nav,.tabs,nav .btn,.hero .btn,.card,section,.lang select,.chips button:not([aria-pressed=true]),.weapon-box,footer a,.cards .card{background:var(--glass)!important;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid #ffffff1f!important;box-shadow:var(--rim)!important}
+.card,section{border-radius:26px!important}
+.btn,footer a,.chips button,button:not(.tabs a){border-radius:99px}
+.weapon-box,.drop-zone,label.f.big{border-radius:18px!important}
+.card:hover,.btn:hover,footer a:hover,.chips button:hover:not(:disabled){border-color:#ffffff77!important}
+select option{background:#16181b}
+@media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
+@media(prefers-reduced-transparency:reduce){nav,.tabs,.btn,.card,section,.weapon-box,footer a{background:#111316!important;backdrop-filter:none}}
