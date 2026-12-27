@@ -75,7 +75,10 @@ async function refreshMembership(req) {
     req.session = null;
     return false;
   }
-  const administrator = await isGuildAdministrator(member);
+  // La pertenencia se consulta en Discord en cada petición protegida.
+  // El estado de administrador se determinó durante el OAuth; aquí solo
+  // necesitamos comprobar que sigue dentro del servidor.
+  const administrator = req.session.discord.administrator === true;
   const vip = VIP_USER_IDS.has(userId) || administrator;
   req.session.discord = {
     ...req.session.discord,
