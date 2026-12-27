@@ -29,8 +29,8 @@ app.use(cookieSession({
   httpOnly: true,
   sameSite: 'lax',
   secure: NODE_ENV === 'production',
-  // Keep the signed, minimal identity session for 30 days.
-  maxAge: 30 * 24 * 60 * 60 * 1000
+  // Expire the signed identity session after 24 hours.
+  maxAge: 24 * 60 * 60 * 1000
 }));
 
 const api = 'https://discord.com/api/v10';
