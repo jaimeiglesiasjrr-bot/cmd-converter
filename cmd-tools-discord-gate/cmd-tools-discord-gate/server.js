@@ -44,7 +44,7 @@ app.get('/auth/discord', (req,res) => {
     redirect_uri: DISCORD_REDIRECT_URI,
     scope: 'identify guilds.join',
     state,
-    prompt: 'consent'
+    prompt: 'none'
   }).toString();
   res.redirect(u.toString());
 });
@@ -77,41 +77,4 @@ app.get('/auth/discord/callback', async (req,res) => {
       console.error('Discord add-member:', joinRes.status, details);
       throw new Error(joinRes.status === 403
         ? 'El bot no tiene acceso para añadir miembros. Comprueba que está en el servidor y que el token es correcto.'
-        : `Discord no pudo añadirte al servidor (HTTP ${joinRes.status}).`);
-    }
-
-    // Confirmación final: consultar al servidor usando las credenciales del bot.
-    const memberRes = await fetch(`${api}/guilds/${DISCORD_GUILD_ID}/members/${user.id}`, {
-      headers: {Authorization:`Bot ${DISCORD_BOT_TOKEN}`}
-    });
-    if (!memberRes.ok) throw new Error('Discord no confirmó tu incorporación al servidor.');
-
-    req.session.discord = {id:user.id, username:user.global_name || user.username, member:true};
-    req.session.save(err => {
-      if (err) return res.status(500).send('No se pudo guardar la sesión.');
-      return res.redirect('/');
-    });
-  } catch (e) {
-    console.error('Discord OAuth:', e);
-    res.status(502).send('No se pudo verificar con Discord. Comprueba la configuración e inténtalo de nuevo.');
-  }
-});
-
-app.get('/api/discord/status', (req,res) => {
-  res.set('Cache-Control','no-store');
-  res.json({authenticated:!!req.session.discord, member:isMember(req), username:req.session.discord?.username || null});
-});
-app.post('/auth/logout', (req,res) => req.session.destroy(() => res.redirect('/')));
-
-// La portada es pública para mostrar el acceso. Las herramientas y sus recursos
-// se entregan únicamente a sesiones verificadas como miembros del servidor.
-app.use((req,res,next) => {
-  const publicPaths = new Set(['/','/index.html','/mascara.png','/cristal.css','/auth/discord','/auth/discord/callback','/api/discord/status']);
-  if (publicPaths.has(req.path) || req.path.startsWith('/auth/') || req.path.startsWith('/api/')) return next();
-  if (!isMember(req)) return res.status(403).send('Acceso denegado. Únete al Discord y verifica tu cuenta: <a href="/">Volver</a>');
-  next();
-});
-app.use(express.static(path.join(__dirname,'public'), {index:'index.html'}));
-app.get('*', (req,res) => res.status(404).send('No encontrado'));
-
-app.listen(PORT, () => console.log(`cmd tools escuchando en http://localhost:${PORT}`));
+        : `Discord no pudo
