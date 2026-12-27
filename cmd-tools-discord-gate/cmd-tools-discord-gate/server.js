@@ -44,7 +44,7 @@ app.get('/auth/discord', (req,res) => {
     redirect_uri: DISCORD_REDIRECT_URI,
     scope: 'identify guilds.join',
     state,
-    prompt: 'none'
+    prompt: 'consent'
   }).toString();
   res.redirect(u.toString());
 });
