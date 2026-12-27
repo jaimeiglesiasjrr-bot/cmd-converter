@@ -101,7 +101,7 @@ app.get('/api/discord/status', (req,res) => {
   res.set('Cache-Control','no-store');
   res.json({authenticated:!!req.session.discord, member:isMember(req), username:req.session.discord?.username || null});
 });
-app.post('/auth/logout', (req,res) => req.session.destroy(() => res.redirect('/'));
+app.post('/auth/logout', (req,res) => req.session.destroy(() => res.redirect('/')));
 
 // La portada es pública para mostrar el acceso. Las herramientas y sus recursos
 // se entregan únicamente a sesiones verificadas como miembros del servidor.
