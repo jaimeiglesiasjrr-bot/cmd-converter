@@ -32,9 +32,21 @@ app.use(session({
 }));
 
 const api = 'https://discord.com/api/v10';
+let discordCooldownUntil = 0;
+
+const waitPage = seconds => `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso temporalmente limitado</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#222"><h2>Discord está limitando temporalmente los accesos</h2><p>No es un problema de tu cuenta. Para proteger el inicio de sesión, espera ${seconds ? `aproximadamente ${seconds} segundos` : 'un poco'} antes de volver a intentarlo.</p><p><a href="/">Volver a CMD Tools</a></p></body></html>`;
 const isMember = req => req.session?.discord?.member === true;
 
 app.get('/auth/discord', (req,res) => {
+  const remaining = Math.ceil((discordCooldownUntil - Date.now()) / 1000);
+  if (remaining > 0) {
+    res.set('Retry-After', String(remaining));
+    return res.status(503).send(waitPage(remaining));
+  }
+  if (req.session.lastAuthStart && Date.now() - req.session.lastAuthStart < 5000) {
+    return res.status(429).send(waitPage(5));
+  }
+  req.session.lastAuthStart = Date.now();
   const state = crypto.randomBytes(24).toString('hex');
   req.session.oauthState = state;
   const u = new URL('https://discord.com/oauth2/authorize');
@@ -46,7 +58,10 @@ app.get('/auth/discord', (req,res) => {
     state,
     prompt: 'consent'
   }).toString();
-  res.redirect(u.toString());
+  req.session.save(err => {
+    if (err) return res.status(500).send('No se pudo iniciar la sesión. Recarga la página.');
+    res.redirect(u.toString());
+  });
 });
 
 app.get('/auth/discord/callback', async (req,res) => {
@@ -55,13 +70,35 @@ app.get('/auth/discord/callback', async (req,res) => {
     delete req.session.oauthState;
     const tokenRes = await fetch(`${api}/oauth2/token`, {
       method: 'POST',
-      headers: {'Content-Type':'application/x-www-form-urlencoded'},
+      headers: {'Content-Type':'application/x-www-form-urlencoded', 'Accept':'application/json'},
       body: new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:String(req.query.code),redirect_uri:DISCORD_REDIRECT_URI})
     });
-    const token = await tokenRes.json();
+    const tokenBody = await tokenRes.text();
+    let token = {};
+    try { token = tokenBody ? JSON.parse(tokenBody) : {}; } catch { /* Discord/edge may return an empty or non-JSON body. */ }
     if (!tokenRes.ok || !token.access_token) {
-      // Safe diagnostic: never log the authorization code, client secret, or access token.
-      console.error('Discord token exchange failed:', {status:tokenRes.status, error:token.error || null, error_description:token.error_description || null});
+      const retryHeader = tokenRes.headers.get('retry-after');
+      const retrySeconds = retryHeader && Number.isFinite(Number(retryHeader)) ? Math.max(1, Math.ceil(Number(retryHeader))) : null;
+      const bodyRetry = Number(token.retry_after);
+      const waitSeconds = retrySeconds || (Number.isFinite(bodyRetry) && bodyRetry > 0 ? Math.ceil(bodyRetry) : null);
+      // Log diagnostic headers only; never log OAuth codes, secrets, tokens, or response bodies.
+      console.error('Discord token exchange failed:', {
+        status: tokenRes.status,
+        error: token.error || null,
+        error_description: token.error_description || null,
+        retry_after: waitSeconds,
+        content_type: tokenRes.headers.get('content-type'),
+        rate_limit_remaining: tokenRes.headers.get('x-ratelimit-remaining'),
+        rate_limit_reset_after: tokenRes.headers.get('x-ratelimit-reset-after'),
+        cf_ray: tokenRes.headers.get('cf-ray')
+      });
+      if (tokenRes.status === 429) {
+        if (waitSeconds) discordCooldownUntil = Math.max(discordCooldownUntil, Date.now() + waitSeconds * 1000);
+        const seconds = waitSeconds || 0;
+        res.set('Cache-Control', 'no-store');
+        if (seconds) res.set('Retry-After', String(seconds));
+        return res.status(503).send(waitPage(seconds));
+      }
       throw new Error('Discord no autorizó la sesión.');
     }
     const headers = {Authorization:`Bearer ${token.access_token}`};
