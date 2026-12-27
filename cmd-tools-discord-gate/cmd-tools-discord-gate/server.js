@@ -33,6 +33,7 @@ app.use(cookieSession({
 }));
 
 const api = 'https://discord.com/api/v10';
+const oauthTokenUrl = 'https://discord.com/api/oauth2/token';
 let discordCooldownUntil = 0;
 
 const waitPage = seconds => `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso temporalmente limitado</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#222"><h2>Discord está limitando temporalmente los accesos</h2><p>No es un problema de tu cuenta. Para proteger el inicio de sesión, espera ${seconds ? `aproximadamente ${seconds} segundos` : 'un poco'} antes de volver a intentarlo.</p><p><a href="/">Volver a CMD Tools</a></p></body></html>`;
@@ -66,7 +67,7 @@ app.get('/auth/discord/callback', async (req,res) => {
   try {
     if (!req.query.code || !req.query.state || req.query.state !== req.session.oauthState) return res.status(400).send('Solicitud OAuth no válida. Vuelve a intentarlo.');
     delete req.session.oauthState;
-    const tokenRes = await fetch(`${api}/oauth2/token`, {
+    const tokenRes = await fetch(oauthTokenUrl, {
       method: 'POST',
       headers: {'Content-Type':'application/x-www-form-urlencoded', 'Accept':'application/json'},
       body: new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:String(req.query.code),redirect_uri:DISCORD_REDIRECT_URI})
