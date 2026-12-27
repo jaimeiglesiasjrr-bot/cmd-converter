@@ -29,7 +29,8 @@ app.use(cookieSession({
   httpOnly: true,
   sameSite: 'lax',
   secure: NODE_ENV === 'production',
-  maxAge: 8 * 60 * 60 * 1000
+  // Keep the signed, minimal identity session for 30 days.
+  maxAge: 30 * 24 * 60 * 60 * 1000
 }));
 
 const api = 'https://discord.com/api/v10';
@@ -57,8 +58,7 @@ app.get('/auth/discord', (req,res) => {
     response_type: 'code',
     redirect_uri: DISCORD_REDIRECT_URI,
     scope: 'identify guilds.join',
-    state,
-    prompt: 'consent'
+    state
   }).toString();
   res.redirect(u.toString());
 });
