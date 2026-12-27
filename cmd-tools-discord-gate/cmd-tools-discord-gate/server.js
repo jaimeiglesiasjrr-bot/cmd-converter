@@ -38,7 +38,54 @@ const oauthTokenUrl = 'https://discord.com/api/oauth2/token';
 let discordCooldownUntil = 0;
 
 const waitPage = seconds => `<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso temporalmente limitado</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;color:#222"><h2>Discord está limitando temporalmente los accesos</h2><p>No es un problema de tu cuenta. Para proteger el inicio de sesión, espera ${seconds ? `aproximadamente ${seconds} segundos` : 'un poco'} antes de volver a intentarlo.</p><p><a href="/">Volver a CMD Tools</a></p></body></html>`;
-const isMember = req => req.session?.discord?.member === true;
+const VIP_USER_IDS = new Set([
+  '1271819442547855545',
+  '766031189965275149',
+  '1332825404905361419'
+]);
+const VIP_SESSION_MS = 10 * 365 * 24 * 60 * 60 * 1000;
+const NORMAL_SESSION_MS = 24 * 60 * 60 * 1000;
+const hasSession = req => req.session?.discord?.member === true;
+
+async function getGuildMember(userId) {
+  const response = await fetch(`${api}/guilds/${DISCORD_GUILD_ID}/members/${userId}`, {
+    headers: {Authorization:`Bot ${DISCORD_BOT_TOKEN}`}
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`No se pudo verificar la pertenencia (HTTP ${response.status}).`);
+  return response.json();
+}
+
+async function isGuildAdministrator(member) {
+  if (!member?.roles?.length) return false;
+  const response = await fetch(`${api}/guilds/${DISCORD_GUILD_ID}/roles`, {
+    headers: {Authorization:`Bot ${DISCORD_BOT_TOKEN}`}
+  });
+  if (!response.ok) throw new Error(`No se pudieron comprobar los roles (HTTP ${response.status}).`);
+  const roles = await response.json();
+  const adminRoleIds = new Set(roles.filter(role => (BigInt(role.permissions) & 8n) === 8n).map(role => role.id));
+  return member.roles.some(roleId => adminRoleIds.has(roleId));
+}
+
+async function refreshMembership(req) {
+  const userId = req.session?.discord?.id;
+  if (!userId) return false;
+  const member = await getGuildMember(userId);
+  if (!member) {
+    req.session = null;
+    return false;
+  }
+  const administrator = await isGuildAdministrator(member);
+  const vip = VIP_USER_IDS.has(userId) || administrator;
+  req.session.discord = {
+    ...req.session.discord,
+    member: true,
+    vip,
+    administrator
+  };
+  req.sessionOptions.maxAge = vip ? VIP_SESSION_MS : NORMAL_SESSION_MS;
+  return true;
+}
 
 app.get('/auth/discord', (req,res) => {
   const remaining = Math.ceil((discordCooldownUntil - Date.now()) / 1000);
@@ -126,7 +173,10 @@ app.get('/auth/discord/callback', async (req,res) => {
     });
     if (!memberRes.ok) throw new Error('Discord no confirmó tu incorporación al servidor.');
 
-    req.session.discord = {id:user.id, username:user.global_name || user.username, member:true};
+    const administrator = await isGuildAdministrator(await memberRes.json());
+    const vip = VIP_USER_IDS.has(user.id) || administrator;
+    req.session.discord = {id:user.id, username:user.global_name || user.username, member:true, vip, administrator};
+    req.sessionOptions.maxAge = vip ? VIP_SESSION_MS : NORMAL_SESSION_MS;
     return res.redirect('/');
   } catch (e) {
     console.error('Discord OAuth:', e);
@@ -134,21 +184,30 @@ app.get('/auth/discord/callback', async (req,res) => {
   }
 });
 
-app.get('/api/discord/status', (req,res) => {
+app.get('/api/discord/status', async (req,res) => {
   res.set('Cache-Control','no-store');
-  res.json({authenticated:!!req.session.discord, member:isMember(req), username:req.session.discord?.username || null});
+  try {
+    const member = await refreshMembership(req);
+    res.json({authenticated:member, member, username:req.session?.discord?.username || null, vip:!!req.session?.discord?.vip});
+  } catch (error) {
+    console.error('Discord membership check:', error.message);
+    res.status(503).json({authenticated:false, member:false, error:'No se pudo verificar Discord temporalmente.'});
+  }
 });
 app.post('/auth/logout', (req,res) => { req.session = null; res.redirect('/'); });
 
 // La portada es pública para mostrar el acceso. Las herramientas y sus recursos
 // se entregan únicamente a sesiones verificadas como miembros del servidor.
-app.use((req,res,next) => {
+app.use(async (req,res,next) => {
   const publicPaths = new Set(['/','/index.html','/mascara.png','/cristal.css','/auth/discord','/auth/discord/callback','/auth/logout','/api/discord/status']);
-  // Allow only explicitly public endpoints. In particular, do not make every
-  // future /api route public by prefix: tool/data APIs must require membership.
   if (publicPaths.has(req.path)) return next();
-  if (!isMember(req)) return res.status(403).send('Acceso denegado. Únete al Discord y verifica tu cuenta: <a href="/">Volver</a>');
-  next();
+  try {
+    if (!await refreshMembership(req)) return res.status(403).send('Acceso denegado. Únete al Discord y verifica tu cuenta: <a href="/">Volver</a>');
+    next();
+  } catch (error) {
+    console.error('Discord membership middleware:', error.message);
+    res.status(503).send('No se pudo verificar tu pertenencia a Discord. Inténtalo de nuevo más tarde.');
+  }
 });
 app.use(express.static(path.join(__dirname,'public'), {index:'index.html'}));
 app.get('*', (req,res) => res.status(404).send('No encontrado'));
