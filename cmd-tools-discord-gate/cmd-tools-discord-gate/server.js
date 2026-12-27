@@ -28,7 +28,7 @@ app.use(session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: NODE_ENV === 'production', maxAge: 8 *  60 * 60 * 1000 }
+  cookie: { httpOnly: true, sameSite: 'lax', secure: NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000 }
 }));
 
 const api = 'https://discord.com/api/v10';
@@ -59,7 +59,11 @@ app.get('/auth/discord/callback', async (req,res) => {
       body: new URLSearchParams({client_id:DISCORD_CLIENT_ID,client_secret:DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code:String(req.query.code),redirect_uri:DISCORD_REDIRECT_URI})
     });
     const token = await tokenRes.json();
-    if (!tokenRes.ok || !token.access_token) throw new Error('Discord no autorizó la sesión.');
+    if (!tokenRes.ok || !token.access_token) {
+      // Safe diagnostic: never log the authorization code, client secret, or access token.
+      console.error('Discord token exchange failed:', {status:tokenRes.status, error:token.error || null, error_description:token.error_description || null});
+      throw new Error('Discord no autorizó la sesión.');
+    }
     const headers = {Authorization:`Bearer ${token.access_token}`};
     const userRes = await fetch(`${api}/users/@me`,{headers});
     if (!userRes.ok) throw new Error('No se pudo leer tu cuenta de Discord.');
