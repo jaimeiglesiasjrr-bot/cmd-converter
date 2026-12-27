@@ -143,8 +143,10 @@ app.post('/auth/logout', (req,res) => { req.session = null; res.redirect('/'); }
 // La portada es pública para mostrar el acceso. Las herramientas y sus recursos
 // se entregan únicamente a sesiones verificadas como miembros del servidor.
 app.use((req,res,next) => {
-  const publicPaths = new Set(['/','/index.html','/mascara.png','/cristal.css','/auth/discord','/auth/discord/callback','/api/discord/status']);
-  if (publicPaths.has(req.path) || req.path.startsWith('/auth/') || req.path.startsWith('/api/')) return next();
+  const publicPaths = new Set(['/','/index.html','/mascara.png','/cristal.css','/auth/discord','/auth/discord/callback','/auth/logout','/api/discord/status']);
+  // Allow only explicitly public endpoints. In particular, do not make every
+  // future /api route public by prefix: tool/data APIs must require membership.
+  if (publicPaths.has(req.path)) return next();
   if (!isMember(req)) return res.status(403).send('Acceso denegado. Únete al Discord y verifica tu cuenta: <a href="/">Volver</a>');
   next();
 });
