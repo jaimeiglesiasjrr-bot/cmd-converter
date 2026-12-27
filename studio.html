@@ -201,6 +201,121 @@
                 color: #aab;
                 pointer-events: none
             }
+
+            .skin-kind {
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                margin: 5px 0 8px;
+                padding: 5px 8px;
+                border: 1px solid #343840;
+                border-radius: 7px;
+                background: #111317;
+                color: #e4e7eb;
+                font-size: 10px;
+                font-weight: 800;
+                letter-spacing: .03em
+            }
+
+            .skin-kind::before {
+                content: '';
+                width: 5px;
+                height: 5px;
+                border-radius: 50%;
+                background: #a6e3a1;
+                box-shadow: 0 0 6px #a6e3a1
+            }
+
+            #guns {
+                width: 100%;
+                min-height: 58px;
+                padding: 14px 16px;
+                margin: 8px 0 10px;
+                font-size: 14px;
+                gap: 9px;
+                border-radius: 10px
+            }
+
+            #guns::before {
+                width: 8px;
+                height: 8px;
+                flex: 0 0 8px
+            }
+
+            #sw {
+                width: 34px;
+                height: 34px;
+                border-radius: 8px;
+                border: 1px solid #5c6068
+            }
+
+            #back,#zr {
+                display: none
+            }
+
+            #loupe {
+                position: fixed;
+                z-index: 20;
+                pointer-events: none;
+                display: none;
+                text-align: center;
+                font: 700 12px monospace;
+                background: #000;
+                border: 1px solid #fff;
+                border-radius: 8px;
+                padding: 4px
+            }
+
+            #loupe canvas {
+                display: block
+            }
+
+            .edit {
+                position: fixed;
+                inset: 0;
+                z-index: 10;
+                overflow: auto;
+                margin: 0;
+                border-radius: 0
+            }
+
+            .edit #back {
+                display: block;
+                margin-bottom: 16px
+            }
+
+            .edit #zr {
+                display: flex
+            }
+
+            .edit #full {
+                display: none
+            }
+
+            .edit #box {
+                overflow: auto;
+                max-height: 70vh
+            }
+
+            .edit #box .wrap {
+                margin: 0 auto
+            }
+
+            @media(min-width: 801px) {
+                .edit {
+                    padding-right:calc(100vw - 340px)
+                }
+
+                .edit #box {
+                    position: fixed;
+                    left: 356px;
+                    top: 16px;
+                    right: 16px;
+                    bottom: 16px;
+                    max-height: none;
+                    margin: 0
+                }
+            }
         </style>
     </head>
     <body>
@@ -236,12 +351,11 @@
                     </div>
                     <video id="prev" controls loop playsinline hidden></video>
                 </div>
-                <div class="r" id="guns"></div>
+                <div id="guns" class="skin-kind">Skin detectada: pendiente de analizar</div>
                 <div class="r">
                     <button id="zo">−</button>
                     <button id="zi">+</button>
                     <button id="big">Ampliar</button>
-                    <button id="shot">Foto</button>
                     <button id="vid">Vídeo</button>
                 </div>
                 <div class="r">
@@ -262,9 +376,33 @@
                     </label>
                     <p id="msg">Sin .rpf puedes diseñar y bajar un PNG.</p>
                     <select id="tx" style="width:100%"></select>
+                    <div id="txkind" class="skin-kind" style="margin-top:9px">Pieza: pendiente de analizar</div>
+                    <small id="txsummary">Las texturas se clasificarán automáticamente por su nombre.</small>
                 </section>
-                <section>
+                <section id="ed">
+                    <button id="back">← Volver</button>
                     <h2>2. Diseña</h2>
+                    <div class="r">
+                        <button data-t="pick">Cuentagotas</button>
+                        <button id="full">Editor grande</button>
+                    </div>
+                    <div id="dp" hidden>
+                        <div class="r">
+                            <span id="sw"></span>
+                            <code id="hex">sin color</code>
+                            <span>cambiar por</span>
+                            <input type="color" id="nc" value="#ff0000">
+                            <button id="swap" disabled>Reemplazar</button>
+                        </div>
+                        <div class="r">
+                            Tolerancia<input type="range" id="tol" min="0" max="100" value="30">
+                            <span id="tolv">30</span>
+                        </div>
+                    </div>
+                    <div class="r" id="zr">
+                        Zoom<input type="range" id="tz" min="100" max="1600" step="10" value="100">
+                        <span id="tzv">100%</span>
+                    </div>
                     <div class="r">
                         <input type="color" id="c1" value="#4a505a">
                         <input type="color" id="c2" value="#d5dae2">
@@ -311,9 +449,11 @@
                         <button id="del">Borrar capa</button>
                         <button id="undo">Deshacer</button>
                     </div>
-                    <div class="wrap">
-                        <canvas id="c" width="1024" height="1024"></canvas>
-                        <div id="sel"></div>
+                    <div id="box">
+                        <div class="wrap">
+                            <canvas id="c" width="1024" height="1024"></canvas>
+                            <div id="sel"></div>
+                        </div>
                     </div>
                     <small>Arrastra textos e imágenes para colocarlos.</small>
                 </section>
@@ -439,7 +579,6 @@
                 buttons()
             }
             ;
-            $('#shot').onclick = () => R.domElement.toBlob(b => dl(b, 'skin.png'));
             let rc;
             const zoom = k => {
                 cam.zoom = Math.min(5, Math.max(.5, cam.zoom * k));
@@ -701,6 +840,7 @@
                 if (t == 'brush')
                     act = null;
                 document.querySelectorAll('[data-t]').forEach(x => x.classList.toggle('on', x.dataset.t == t));
+                $('#dp').hidden = t != 'pick';
                 compose()
             }
             ;
@@ -838,6 +978,202 @@
                 last = grab = null
             }
             ;
+            /* ---- cuentagotas y reemplazo que respeta las sombras ---- */
+            let picked = null
+              , mark = null
+              , pan = null;
+            const lin = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4
+              , gam = v => 255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)
+              , LIN = Float64Array.from({
+                length: 256
+            }, (_, i) => lin(i));
+            /* Oklab: a/L y b/L no cambian al oscurecer o aclarar un color */
+            function lab(r, g_, b) {
+                r = LIN[r];
+                g_ = LIN[g_];
+                b = LIN[b];
+                const l = Math.cbrt(.4122214708 * r + .5363325363 * g_ + .0514459963 * b)
+                  , m = Math.cbrt(.2119034982 * r + .6806995451 * g_ + .1073969566 * b)
+                  , q = Math.cbrt(.0883024619 * r + .2817188376 * g_ + .6299787005 * b)
+                  , L = .2104542553 * l + .793617785 * m - .0040720468 * q;
+                return [L, L > .001 ? (1.9779984951 * l - 2.428592205 * m + .4505937099 * q) / L : 0, L > .001 ? (.0259040371 * l + .7827717662 * m - .808675766 * q) / L : 0]
+            }
+            function swap(again) {
+                if (!picked)
+                    return;
+                if (again) {
+                    if (!mark || hist[hist.length - 1] !== mark)
+                        return;
+                    bg.putImageData(mark.b, 0, 0)
+                } else {
+                    save();
+                    mark = hist[hist.length - 1]
+                }
+                const to = $('#nc').value.match(/\w\w/g).map(v => parseInt(v, 16))
+                  , thr = $('#tol').value / 300
+                  , P = lab(...picked)
+                  , sat = Math.hypot(P[1], P[2])
+                  , gray = sat < .08
+                  , T = to.map(lin)
+                  , im = bg.getImageData(0, 0, bc.width, bc.height)
+                  , d = im.data;
+                let n = 0;
+                for (let i = 0; i < d.length; i += 4) {
+                    const q = lab(d[i], d[i + 1], d[i + 2]);
+                    let far;
+                    if (d[i] == picked[0] && d[i + 1] == picked[1] && d[i + 2] == picked[2])
+                        far = 0;
+                    else if (gray)
+                        far = Math.hypot(q[1] - P[1], q[2] - P[2], (q[0] - P[0]) * .6);
+                    else {
+                        if (q[0] < .12)
+                            continue;
+                        const s2 = Math.hypot(q[1], q[2])
+                          , dot = s2 ? (q[1] * P[1] + q[2] * P[2]) / (s2 * sat) : 0;
+                        far = Math.hypot(Math.sqrt(Math.max(0, 2 * s2 * sat * (1 - dot))), (s2 - sat) * .35)
+                    }
+                    const k = far <= thr ? 1 : thr && far < thr * 1.4 ? (thr * 1.4 - far) / (thr * .4) : 0;
+                    if (!k)
+                        continue;
+                    n++;
+                    const sh = gray ? 0 : (q[0] / P[0]) ** 3;
+                    for (let j = 0; j < 3; j++) {
+                        const v = gray ? to[j] + d[i + j] - picked[j] : gam(Math.min(1, T[j] * sh));
+                        d[i + j] += k * (Math.max(0, Math.min(255, v)) - d[i + j])
+                    }
+                }
+                bg.putImageData(im, 0, 0);
+                upd();
+                $('#hex').textContent = (100 * n / (d.length / 4)).toFixed(1) + ' % cambiado'
+            }
+            $('#swap').onclick = () => swap();
+            $('#nc').oninput = () => swap(true);
+            $('#tol').oninput = e => {
+                $('#tolv').textContent = e.target.value;
+                swap(true)
+            }
+            ;
+            /* lupa para acertar el píxel exacto */
+            const loupe = document.body.appendChild(document.createElement('div'));
+            loupe.id = 'loupe';
+            loupe.innerHTML = '<canvas width="132" height="132"></canvas><span></span>';
+            const lg = loupe.firstChild.getContext('2d');
+            const at = e => {
+                const [x,y] = pos(e);
+                return [Math.max(0, Math.min(c.width - 1, Math.floor(x))), Math.max(0, Math.min(c.height - 1, Math.floor(y)))]
+            }
+            ;
+            const colorAt = (x, y) => [...g.getImageData(x, y, 1, 1).data.slice(0, 3)]
+              , toHex = v => '#' + v.map(n => n.toString(16).padStart(2, '0')).join('');
+            function look(e) {
+                const [x,y] = at(e);
+                lg.imageSmoothingEnabled = false;
+                lg.clearRect(0, 0, 132, 132);
+                lg.drawImage(c, x - 5, y - 5, 11, 11, 0, 0, 132, 132);
+                lg.strokeStyle = '#fff';
+                lg.strokeRect(60, 60, 12, 12);
+                lg.strokeStyle = '#000';
+                lg.strokeRect(59, 59, 14, 14);
+                loupe.lastChild.textContent = toHex(colorAt(x, y));
+                Object.assign(loupe.style, {
+                    display: 'block',
+                    left: Math.min(innerWidth - 150, e.clientX + 18) + 'px',
+                    top: Math.max(8, e.clientY - 170) + 'px'
+                })
+            }
+            function pick(e) {
+                picked = colorAt(...at(e));
+                const h = toHex(picked);
+                $('#sw').style.background = h;
+                $('#hex').textContent = h;
+                $('#c2').value = h;
+                $('#swap').disabled = false;
+                mark = null
+            }
+            const down = c.onpointerdown
+              , move = c.onpointermove
+              , up = c.onpointerup
+              , box = $('#box');
+            c.onpointerdown = e => {
+                if (e.button == 1) {
+                    e.preventDefault();
+                    c.setPointerCapture(e.pointerId);
+                    pan = [e.clientX, e.clientY]
+                } else if (tool == 'pick') {
+                    c.setPointerCapture(e.pointerId);
+                    look(e)
+                } else
+                    down(e)
+            }
+            ;
+            c.onpointermove = e => {
+                if (pan) {
+                    box.scrollLeft -= e.clientX - pan[0];
+                    box.scrollTop -= e.clientY - pan[1];
+                    pan = [e.clientX, e.clientY]
+                } else if (tool == 'pick')
+                    look(e);
+                else
+                    move(e)
+            }
+            ;
+            c.onpointerup = e => {
+                if (tool == 'pick' && !pan && e.button == 0) {
+                    pick(e);
+                    if (e.pointerType != 'mouse')
+                        loupe.style.display = 'none'
+                }
+                pan = null;
+                up(e)
+            }
+            ;
+            c.onpointercancel = e => {
+                pan = null;
+                loupe.style.display = 'none';
+                up(e)
+            }
+            ;
+            c.onpointerleave = () => loupe.style.display = 'none';
+            /* ---- editor grande y zoom ---- */
+            const big_ = () => $('#ed').classList.contains('edit');
+            function size() {
+                const w = $('#box .wrap');
+                w.style.width = big_() ? Math.min(box.clientWidth, box.clientHeight * c.width / c.height) * $('#tz').value / 100 + 'px' : '';
+                c.style.imageRendering = big_() && $('#tz').value > 100 ? 'pixelated' : '';
+                $('#tzv').textContent = $('#tz').value + '%'
+            }
+            function editor(on) {
+                $('#ed').classList.toggle('edit', on);
+                if (!on)
+                    $('#tz').value = 100;
+                size()
+            }
+            $('#full').onclick = () => editor(!big_());
+            $('#back').onclick = () => editor(false);
+            addEventListener('keydown', e => {
+                if (e.key == 'Escape' && big_())
+                    editor(false)
+            }
+            );
+            addEventListener('resize', size);
+            $('#tx').addEventListener('change', size);
+            $('#tz').oninput = size;
+            box.addEventListener('wheel', e => {
+                if (!big_())
+                    return;
+                e.preventDefault();
+                const r = $('#box .wrap').getBoundingClientRect()
+                  , fx = (e.clientX - r.left) / r.width
+                  , fy_ = (e.clientY - r.top) / r.height;
+                $('#tz').value = $('#tz').value * (e.deltaY < 0 ? 1.2 : 1 / 1.2);
+                size();
+                const n = $('#box .wrap').getBoundingClientRect();
+                box.scrollLeft += n.left + fx * n.width - e.clientX;
+                box.scrollTop += n.top + fy_ * n.height - e.clientY
+            }
+            , {
+                passive: false
+            });
             $('#undo').onclick = () => {
                 const s = hist.pop();
                 if (s) {
@@ -1136,19 +1472,11 @@
             }
             );
             function buttons() {
-                $('#guns').replaceChildren(...Object.entries({
-                    ...Object.fromEntries(Object.keys(models).map(k => [k, k])),
-                    ...GUNS
-                }).map( ([k,n]) => {
-                    const b = document.createElement('button');
-                    b.textContent = n;
-                    b.disabled = !models[k];
-                    b.style.opacity = models[k] ? 1 : .35;
-                    b.className = gun == k ? 'on' : '';
-                    b.onclick = () => show(k);
-                    return b
-                }
-                ))
+                const own = Object.keys(found)
+                  , names = items.map(t => (t.key + '/' + t.name).toLowerCase()).join(' ');
+                const k = own.find(k => GUNS[k]) || own.find(k => k.startsWith('w_pi_')) || own[0] || Object.keys(GUNS).sort( (a, z) => z.length - a.length).find(k => names.includes(k));
+                const label = k ? (GUNS[k] || k.replace(/^w_pi_/, '').replaceAll('_', ' ').toUpperCase()) : 'No identificada';
+                $('#guns').textContent = 'Skin: ' + label;
             }
             async function parse(file) {
                 const y = await pipe(file.subarray(16), new DecompressionStream('deflate-raw'))
@@ -1366,6 +1694,22 @@
                 }
                 )
             }
+            function classifyTexture(t) {
+                const n = (t.key + '/' + t.name).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+                const rules = [['Compensador', /(compensator|compensator|muzzle|muzzlebrake|muzzle_brake|brake|comp_|compensador|bocacha|freno_boca|suppressor|silencer|supresor|silenciador)/], ['Mira', /(scope|sight|optic|optics|red_dot|reddot|reflex|holo|holosight|sight_|mira|visor|optica|optico)/], ['Linterna', /(flashlight|flash_light|weaponlight|weapon_light|light_attachment|tactical_light|lantern|linterna|luz_arma)/], ['Mango', /(foregrip|handgrip|grip|grip_|grip\d|handle|hand_guard|handguard|empu[nñ]adura|mango)/], ['Raíl', /(rail|picatinny|mount|att_mount|accessory_rail|ris_|weaver|riel|ra[ií]l)/], ['Cuerpo', /(receiver|frame|body|slide|lower|upper|weapon_|pistol_|rifle_|shotgun_|smg_|carbine_|diffuse|albedo|basecolor|base_color|skin|cuerpo|armazon|armazon)/]];
+                for (const [label,re] of rules)
+                    if (re.test(n))
+                        return label;
+                return 'Sin identificar';
+            }
+            function updateTextureInfo() {
+                if (!cur) {
+                    $('#txkind').textContent = 'Pieza: pendiente de analizar';
+                    return
+                }
+                const kind = classifyTexture(cur);
+                $('#txkind').textContent = 'Pieza: ' + kind;
+            }
             function select(k) {
                 if (cur && cur.dirty) {
                     cur.px = g.getImageData(0, 0, c.width, c.height).data.slice();
@@ -1386,6 +1730,7 @@
                 mat.map = tex;
                 mat.needsUpdate = true;
                 compose();
+                updateTextureInfo();
                 if (gun)
                     show(gun)
             }
@@ -1398,6 +1743,7 @@
                     notes = [];
                     gun = null;
                     found = {};
+                    buttons();
                     G.clear();
                     $('#empty').hidden = false;
                     await scan(b, '');
@@ -1406,12 +1752,18 @@
                     file = b;
                     fname = f.name;
                     items.sort( (a, z) => /_(n|s|nm|spec|normal)$/i.test(a.name) - /_(n|s|nm|spec|normal)$/i.test(z.name) || z.w * z.h - a.w * a.h);
-                    $('#tx').replaceChildren(...items.flatMap( (t, i) => items.findIndex(x => same(x, t)) == i ? [new Option(`${t.name} (${t.w}×${t.h})`,i)] : []));
+                    $('#tx').replaceChildren(...items.flatMap( (t, i) => items.findIndex(x => same(x, t)) == i ? [new Option(`${classifyTexture(t).toUpperCase()} · ${t.name} (${t.w}×${t.h})`,i)] : []));
+                    const counts = {};
+                    for (const t of items)
+                        counts[classifyTexture(t)] = (counts[classifyTexture(t)] || 0) + 1;
+                    $('#txsummary').textContent = Object.entries(counts).map( ([k,v]) => k + ': ' + v).join(' · ') || 'No se encontraron texturas.';
                     if (items.length)
                         select(0);
-                    else
+                    else {
                         file = null;
-                    msg(items.length + ' texturas detectadas. Elige cuál editar.');
+                        updateTextureInfo()
+                    }
+                    msg(items.length + ' texturas detectadas y clasificadas. Elige una para editar.');
                     shape();
                     if (notes.length)
                         $('#info').textContent += ' Avisos: ' + notes.join(' · ')
@@ -1423,15 +1775,19 @@
                 const own = Object.keys(found)
                   , names = items.map(t => t.key + '/' + t.name.toLowerCase()).join(' ');
                 const k = own.find(k => GUNS[k]) || own.find(k => k.startsWith('w_pi_')) || own[0] || Object.keys(GUNS).sort( (a, z) => z.length - a.length).find(k => names.includes(k));
-                if (k && models[k]) {
+                if (k && found[k] && models[k] && cur) {
                     show(k);
-                    $('#info').textContent = found[k] ? 'Forma cargada desde tu skin.' : 'Tu skin solo trae texturas: se usa el modelo ' + k + ' que cargaste.';
+                    $('#info').textContent = 'Forma cargada desde tu skin.';
                     return
                 }
                 G.clear();
                 gun = null;
                 buttons();
                 $('#empty').hidden = false;
+                if (Object.keys(models).length) {
+                    $('#empty').textContent = 'Elige un arma para ver tu skin.';
+                    return
+                }
                 const bad = notes.some(n => n.includes('.ydr:'));
                 $('#empty').textContent = bad ? 'Tu skin trae el modelo, pero no se ha podido leer. Mira los avisos de abajo.' : k ? 'Tu skin no incluye la forma del arma. Carga ' + k + '.ydr con «Modelos .ydr».' : 'Tu skin no incluye la forma del arma. Carga su .ydr con «Modelos .ydr».'
             }
@@ -1600,7 +1956,6 @@
                 G.add(o);
                 $('#empty').hidden = true
             }
-            fill();
         </script>
     </body>
 </html>
