@@ -1,5 +1,5 @@
 import express from 'express';
-import session from 'express-session';
+import cookieSession from 'cookie-session';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -23,12 +23,13 @@ for (const [k,v] of Object.entries({SESSION_SECRET,DISCORD_CLIENT_ID,DISCORD_CLI
 }
 
 app.set('trust proxy', 1);
-app.use(session({
+app.use(cookieSession({
   name: 'cmdtools.sid',
-  secret: SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: { httpOnly: true, sameSite: 'lax', secure: NODE_ENV === 'production', maxAge: 8 * 60 * 60 * 1000 }
+  keys: [SESSION_SECRET],
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: NODE_ENV === 'production',
+  maxAge: 8 * 60 * 60 * 1000
 }));
 
 const api = 'https://discord.com/api/v10';
@@ -58,10 +59,7 @@ app.get('/auth/discord', (req,res) => {
     state,
     prompt: 'consent'
   }).toString();
-  req.session.save(err => {
-    if (err) return res.status(500).send('No se pudo iniciar la sesión. Recarga la página.');
-    res.redirect(u.toString());
-  });
+  res.redirect(u.toString());
 });
 
 app.get('/auth/discord/callback', async (req,res) => {
@@ -128,10 +126,7 @@ app.get('/auth/discord/callback', async (req,res) => {
     if (!memberRes.ok) throw new Error('Discord no confirmó tu incorporación al servidor.');
 
     req.session.discord = {id:user.id, username:user.global_name || user.username, member:true};
-    req.session.save(err => {
-      if (err) return res.status(500).send('No se pudo guardar la sesión.');
-      return res.redirect('/');
-    });
+    return res.redirect('/');
   } catch (e) {
     console.error('Discord OAuth:', e);
     res.status(502).send('No se pudo verificar con Discord. Comprueba la configuración e inténtalo de nuevo.');
@@ -142,7 +137,7 @@ app.get('/api/discord/status', (req,res) => {
   res.set('Cache-Control','no-store');
   res.json({authenticated:!!req.session.discord, member:isMember(req), username:req.session.discord?.username || null});
 });
-app.post('/auth/logout', (req,res) => req.session.destroy(() => res.redirect('/')));
+app.post('/auth/logout', (req,res) => { req.session = null; res.redirect('/'); });
 
 // La portada es pública para mostrar el acceso. Las herramientas y sus recursos
 // se entregan únicamente a sesiones verificadas como miembros del servidor.
